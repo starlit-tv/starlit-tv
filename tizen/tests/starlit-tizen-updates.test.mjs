@@ -1,8 +1,7 @@
+import { TV_RELEASES_URL } from "../js/core/update/releaseChannel.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  TIZEN_RELEASES_URL,
-  TIZEN_RENAMED_RELEASES_URL,
   getLatestAppUpdate,
   getLatestAppUpdateWithRetry,
   parseLatestRelease,
@@ -46,31 +45,40 @@ test("Tizen update discovery ignores the latest native-only release", async () =
       return { ok: true, status: 200, json: async () => releases };
     }
   });
-  assert.deepEqual(seen, [[TIZEN_RELEASES_URL, "GET"]]);
+  assert.deepEqual(seen, [[TV_RELEASES_URL, "GET"]]);
   assert.equal(result.tag, "v1.24.0");
   assert.equal(result.assetName, "Starlit-Tizen-1.24.0.wgt");
   assert.equal(result.releaseUrl,
-    "https://github.com/Beelzebub2/nuvio-native/releases/tag/v1.24.0");
+    "https://github.com/starlit-tv/starlit-tv/releases/tag/v1.24.0");
 });
 
-test("GitHub redirects and missing old repository retry only the known renamed repository", async () => {
-  for (const first of [{ status: 301 }, { status: 404 }, { status: 0, type: "opaqueredirect" }]) {
+test("GitHub redirects and missing repository fail closed", async () => {
+  for (const status of [301, 404, 0]) {
     const seen = [];
-    const update = await getLatestAppUpdate({
-      currentVersion: "1.23.0",
+    await assert.rejects(getLatestAppUpdate({
+      currentVersion: "1.34.0",
       fetchImpl: async (url, options) => {
-        seen.push([url, options?.redirect]);
-        if (url === TIZEN_RELEASES_URL) return { ok: false, ...first };
-        assert.equal(url, TIZEN_RENAMED_RELEASES_URL);
-        return { ok: true, status: 200, json: async () => [release("1.24.0")] };
+        seen.push([url, options.redirect]);
+        return { ok: false, status };
       }
-    });
-    assert.deepEqual(seen, [
-      [TIZEN_RELEASES_URL, "manual"],
-      [TIZEN_RENAMED_RELEASES_URL, "manual"]
-    ]);
-    assert.equal(update.releaseUrl, "https://github.com/Beelzebub2/starlit/releases/tag/v1.24.0");
+    }), /HTTP/);
+    assert.deepEqual(seen, [[TV_RELEASES_URL, "manual"]]);
   }
+});
+
+test("developer previews are opt-in and must match the installed platform", () => {
+  const preview = {...release("2.0.0", {prerelease:true}), tag_name:"tv-preview-v2.0.0"};
+  assert.equal(parseLatestRelease(preview), null);
+  const options = {allowDeveloperPreviews:true};
+  assert.equal(parseLatestRelease(preview, options).releaseUrl,
+    "https://github.com/starlit-tv/starlit-tv/releases/tag/tv-preview-v2.0.0");
+  assert.equal(parseLatestRelease(preview, {...options, platform:"webos"}), null);
+  const lg = {...preview, assets:[{name:"Starlit-WebOS-2.0.0.ipk"}, {name:"SHA256SUMS-WebOS"}]};
+  assert.equal(parseLatestRelease(lg, {...options, platform:"webos"}).assetName,
+    "Starlit-WebOS-2.0.0.ipk");
+  assert.equal(parseLatestRelease(lg, options), null);
+  assert.equal(selectLatestTizenRelease([preview], "2.0.0", options), null);
+  assert.equal(selectLatestTizenRelease([preview], "1.34.0", options).preview, true);
 });
 
 test("permission and rate-limit failures never fall back to another release source", async () => {

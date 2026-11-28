@@ -1,0 +1,86 @@
+name: Independent TV release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+concurrency:
+  group: independent-tv-release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Validate source and release version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          git merge-base --is-ancestor HEAD origin/Dev
+          node tizen/scripts/starlit-release-version.mjs "$RELEASE_TAG"
+          node .github/security-check.mjs
+          node --test tv-setup-server/test/*.test.mjs
+  tizen:
+    needs: validate
+    uses: ./.github/workflows/tizen.yml
+    with:
+      release_tag: ${{ github.ref_name }}
+  webos:
+    needs: validate
+    uses: ./.github/workflows/webos.yml
+    with:
+      release_tag: ${{ github.ref_name }}
+  installer:
+    needs: validate
+    uses: ./.github/workflows/webos-installer.yml
+    with:
+      release_tag: ${{ github.ref_name }}
+  publish:
+    needs: [tizen, webos, installer]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: starlit-*-preview
+          merge-multiple: true
+          path: preview
+      - name: Check release completeness and publish developer preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd preview
+          version="${RELEASE_TAG#v}"
+          for sums in SHA256SUMS-Tizen SHA256SUMS-WebOS SHA256SUMS-TV-Installer SHA256SUMS-TV-Installer-Linux SHA256SUMS-TV-Installer-macOS; do
+            tr -d '\r' < "$sums" | sha256sum --check -
+          done
+          assets=(
+            "Starlit-Tizen-$version.wgt"
+            "Starlit-WebOS-$version.ipk"
+            "Starlit-TV-Installer-Setup-Windows-$version.exe"
+            "Starlit-TV-Installer-Windows-$version.exe"
+            "Starlit-TV-Installer-Unpacked-Windows-$version.zip"
+            "Starlit-TV-Installer-Linux-x86_64-$version.AppImage"
+            "Starlit-TV-Installer-Linux-x64-$version.tar.gz"
+            "Starlit-TV-Installer-macOS-x64-$version.zip"
+            "Starlit-TV-Installer-macOS-arm64-$version.zip"
+            apps2samsung-feed.json
+          )
+          for asset in "${assets[@]}"; do test -s "$asset"; done
+          sha256sum "${assets[@]}" > SHA256SUMS.txt
+          preview_tag="tv-preview-$RELEASE_TAG"
+          gh release create "$preview_tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --draft --prerelease --latest=false --title "Starlit TV $version - Developer Preview" \
+            --notes-file ../docs/TV-DEVELOPER-PREVIEW-NOTICE.md \
+            "${assets[@]}" SHA256SUMS.txt SHA256SUMS-Tizen SHA256SUMS-WebOS
+          gh release edit "$preview_tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease --latest=false

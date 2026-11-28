@@ -82,7 +82,7 @@ test("Release assets require a version-matched TV developer preview and exact SH
   assert.equal(parseChecksum(hash + "  " + name + "\n", name), hash);
   assert.throws(() => parseChecksum(hash + "  other.ipk", name), /SHA-256/);
   const tag = "tv-preview-v0.1.0";
-  const base = "https://github.com/Beelzebub2/starlit/releases/download/" + tag + "/";
+  const base = "https://github.com/starlit-tv/starlit-tv/releases/download/" + tag + "/";
   const preview = { tag_name: tag, prerelease: true, draft: false, assets: [
     { name, browser_download_url: base + name },
     { name: "SHA256SUMS.txt", browser_download_url: base + "SHA256SUMS.txt" }
@@ -96,11 +96,9 @@ test("Release assets require a version-matched TV developer preview and exact SH
   assert.equal(approvedAssetUrl(base + name, tag, name), base + name);
   assert.throws(() => approvedAssetUrl('https://github.com/attacker/starlit/releases/download/' + tag + '/' + name, tag, name), /Untrusted/);
   const ipk = makePackage();
-  const latestUrl = "https://api.github.com/repos/Beelzebub2/starlit/releases/latest";
-  const previewUrl = "https://api.github.com/repos/Beelzebub2/starlit/releases/tags/" + tag;
+  const latestUrl = "https://api.github.com/repos/starlit-tv/starlit-tv/releases?per_page=20";
   const payloads = new Map([
-    [latestUrl, Buffer.from(JSON.stringify({ tag_name: "v0.1.0", prerelease: false, draft: false }))],
-    [previewUrl, Buffer.from(JSON.stringify(preview))],
+    [latestUrl, Buffer.from(JSON.stringify([preview]))],
     [base + "SHA256SUMS.txt", Buffer.from(createHash("sha256").update(ipk).digest("hex") + "  " + name + "\n")],
     [base + name, ipk]
   ]);
@@ -113,9 +111,9 @@ test("Release assets require a version-matched TV developer preview and exact SH
   };
   const verified = await fetchVerifiedRelease({ platform: "webos", fetchImpl });
   assert.equal(verified.manifest.appId, "app.starlit.webos");
-  assert.deepEqual(calls, [latestUrl, previewUrl, base + "SHA256SUMS.txt", base + name]);
-  payloads.set(previewUrl, Buffer.from(JSON.stringify({ ...preview, tag_name: "tv-preview-v0.1.1" })));
+  assert.deepEqual(calls, [latestUrl, base + "SHA256SUMS.txt", base + name]);
+  payloads.set(latestUrl, Buffer.from(JSON.stringify([{ ...preview, tag_name: "tv-preview-v0.1.1" }])));
   await assert.rejects(fetchVerifiedRelease({ platform: "webos", fetchImpl }), /matching/);
-  payloads.delete(previewUrl);
-  await assert.rejects(fetchVerifiedRelease({ platform: "webos", fetchImpl }), /not published/);
+  payloads.set(latestUrl, Buffer.from("[]"));
+  await assert.rejects(fetchVerifiedRelease({ platform: "webos", fetchImpl }), /is published/);
 });

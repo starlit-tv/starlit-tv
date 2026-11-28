@@ -601,7 +601,8 @@ async function buildBundle() {
     metafile: true,
     define: {
       "process.env.NODE_ENV": '"production"',
-      __NUVIO_APP_VERSION__: JSON.stringify(version)
+      __NUVIO_APP_VERSION__: JSON.stringify(version),
+      __STARLIT_TV_PREVIEW__: JSON.stringify(process.env.STARLIT_TV_RELEASE_CHANNEL === "preview")
     }
   });
   if (

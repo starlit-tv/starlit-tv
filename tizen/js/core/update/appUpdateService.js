@@ -1,10 +1,8 @@
-// The newest native release often has no Tizen asset. Inspect a bounded batch
-// of stable releases rather than treating GitHub's latest overall tag as the
-// newest version available for this TV.
-export const TIZEN_RELEASES_URL = "https://api.github.com/repos/Beelzebub2/nuvio-native/releases?per_page=50";
-export const TIZEN_RENAMED_RELEASES_URL = "https://api.github.com/repos/Beelzebub2/starlit/releases?per_page=50";
-const TIZEN_RELEASE_URL_PREFIX = "https://github.com/Beelzebub2/nuvio-native/releases/tag/";
-const TIZEN_RENAMED_RELEASE_URL_PREFIX = "https://github.com/Beelzebub2/starlit/releases/tag/";
+/* global __STARLIT_TV_PREVIEW__ */
+import { TV_RELEASES_URL, TV_RELEASE_URL_PREFIX } from "./releaseChannel.js";
+
+const PREVIEW_BUILD = typeof __STARLIT_TV_PREVIEW__ !== "undefined" && __STARLIT_TV_PREVIEW__ === true;
+const platformForBuild = () => globalThis.__NUVIO_PLATFORM__ === "webos" ? "webos" : "tizen";
 const DEFAULT_TIMEOUT_MS = 8000;
 const DEFAULT_RETRY_DELAY_MS = 2000;
 const DEFAULT_MAX_ATTEMPTS = 2;
@@ -46,102 +44,78 @@ export function isRemoteAppVersionNewer(remote, local) {
   }
   return false;
 }
-function releaseTag(release) {
-  return String(release?.tag_name || release?.name || "").trim();
-}
-export function parseLatestRelease(release, releaseUrlPrefix = TIZEN_RELEASE_URL_PREFIX) {
-  if (!release || release.draft || release.prerelease) {
-    return null;
-  }
-  const tag = releaseTag(release);
-  const version = /^v(\d+\.\d+\.\d+)$/.exec(tag)?.[1];
-  const assetName = version ? `Starlit-Tizen-${version}.wgt` : "";
-  if (
-    !version ||
-    !Array.isArray(release.assets) ||
-    !release.assets.some((asset) => asset.name === assetName) ||
-    !release.assets.some((asset) => asset.name === "SHA256SUMS-Tizen")
-  ) {
-    return null;
-  }
+export function parseLatestRelease(release, { allowDeveloperPreviews = false, platform = "tizen" } = {}) {
+  if (!release || release.draft) return null;
+  const releaseTag = String(release.tag_name || "");
+  const isPreview = release.prerelease === true;
+  const version = (isPreview && allowDeveloperPreviews
+    ? /^tv-preview-v(\d+\.\d+\.\d+)$/.exec(releaseTag)
+    : !isPreview && /^v(\d+\.\d+\.\d+)$/.exec(releaseTag))?.[1];
+  if (!version || !Array.isArray(release.assets)) return null;
+  const webos = platform === "webos";
+  const assetName = "Starlit-" + (webos ? "WebOS-" : "Tizen-") + version + (webos ? ".ipk" : ".wgt");
+  const checksum = webos ? "SHA256SUMS-WebOS" : "SHA256SUMS-Tizen";
+  if (!release.assets.some(asset => asset.name === assetName) ||
+      !release.assets.some(asset => asset.name === checksum)) return null;
+  const tag = "v" + version;
   return {
     tag,
-    title: String(release.name || tag).trim() || tag,
+    title: String(release.name || releaseTag).trim() || releaseTag,
     notes: String(release.body || "").trim(),
-    releaseUrl: releaseUrlPrefix + encodeURIComponent(tag),
-    assetName
+    releaseUrl: TV_RELEASE_URL_PREFIX + encodeURIComponent(releaseTag),
+    assetName,
+    ...(isPreview ? { preview: true } : {})
   };
 }
-export function selectLatestTizenRelease(releases, currentVersion, releaseUrlPrefix = TIZEN_RELEASE_URL_PREFIX) {
+
+export function selectLatestTizenRelease(releases, currentVersion, options = {}) {
   if (!Array.isArray(releases)) return null;
   const candidates = releases
-    .map((release) => parseLatestRelease(release, releaseUrlPrefix))
-    .filter((release) => release && isRemoteAppVersionNewer(release.tag, currentVersion));
-  // GitHub usually orders releases by publication time, but a later published
-  // backport should never trigger a downgrade from a newer Tizen package.
-  candidates.sort((a, b) =>
-    isRemoteAppVersionNewer(a.tag, b.tag) ? -1 : isRemoteAppVersionNewer(b.tag, a.tag) ? 1 : 0
-  );
+    .map(release => parseLatestRelease(release, options))
+    .filter(release => release && isRemoteAppVersionNewer(release.tag, currentVersion));
+  candidates.sort((a, b) => isRemoteAppVersionNewer(a.tag, b.tag) ? -1
+    : isRemoteAppVersionNewer(b.tag, a.tag) ? 1 : Number(Boolean(a.preview)) - Number(Boolean(b.preview)));
   return candidates[0] || null;
 }
+
 export async function getLatestAppUpdate({
   currentVersion,
   fetchImpl = globalThis.fetch,
-  timeoutMs = DEFAULT_TIMEOUT_MS
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+  allowDeveloperPreviews = PREVIEW_BUILD,
+  platform = platformForBuild()
 } = {}) {
-  if (typeof fetchImpl !== "function") {
-    throw new Error("Fetch is unavailable");
+  if (typeof fetchImpl !== "function") throw new Error("Fetch is unavailable");
+  const controller = typeof globalThis.AbortController === "function" ? new AbortController() : null;
+  let timeoutId;
+  try {
+    const request = fetchImpl(TV_RELEASES_URL, {
+      method: "GET",
+      headers: { Accept: "application/vnd.github+json" },
+      cache: "no-store",
+      redirect: "manual",
+      signal: controller?.signal
+    });
+    const releases = await Promise.race([
+      Promise.resolve(request).then(async response => {
+        if (!response?.ok || response.type === "opaqueredirect") {
+          const error = new Error("GitHub release check failed: HTTP " + Number(response?.status || 0));
+          error.status = Number(response?.status || 0);
+          throw error;
+        }
+        return response.json();
+      }),
+      new Promise((_, reject) => {
+        timeoutId = setTimeout(() => {
+          controller?.abort();
+          reject(new Error("GitHub release check timed out"));
+        }, Math.max(1, Number(timeoutMs) || DEFAULT_TIMEOUT_MS));
+      })
+    ]);
+    return selectLatestTizenRelease(releases, currentVersion, { allowDeveloperPreviews, platform });
+  } finally {
+    if (timeoutId !== undefined) clearTimeout(timeoutId);
   }
-  // Keep the pre-rename release source first. A future GitHub 301/404 must
-  // only switch to the explicitly allowed new repository, not an arbitrary
-  // redirect destination. An opaque redirect can occur in TV web runtimes.
-  const sources = [
-    [TIZEN_RELEASES_URL, TIZEN_RELEASE_URL_PREFIX],
-    [TIZEN_RENAMED_RELEASES_URL, TIZEN_RENAMED_RELEASE_URL_PREFIX]
-  ];
-  for (let index = 0; index < sources.length; index += 1) {
-    const [url, releaseUrlPrefix] = sources[index];
-    const controller = typeof globalThis.AbortController === "function" ? new AbortController() : null;
-    let timeoutId = null;
-    try {
-      const request = fetchImpl(url, {
-        method: "GET",
-        headers: { Accept: "application/vnd.github+json" },
-        cache: "no-store",
-        redirect: "manual",
-        signal: controller?.signal
-      });
-      const result = await Promise.race([
-        Promise.resolve(request).then(async (response) => {
-          const status = Number(response?.status || 0);
-          if (response?.type === "opaqueredirect" || [301, 302, 307, 308, 404].includes(status)) {
-            const error = new Error(`GitHub release check failed: HTTP ${status}`);
-            error.status = status;
-            error.renameFallback = true;
-            throw error;
-          }
-          if (!response?.ok) {
-            const error = new Error(`GitHub release check failed: HTTP ${status}`);
-            error.status = status;
-            throw error;
-          }
-          return response.json();
-        }),
-        new Promise((_, reject) => {
-          timeoutId = setTimeout(() => {
-            controller?.abort();
-            reject(new Error("GitHub release check timed out"));
-          }, Math.max(1, Number(timeoutMs) || DEFAULT_TIMEOUT_MS));
-        })
-      ]);
-      return selectLatestTizenRelease(result, currentVersion, releaseUrlPrefix);
-    } catch (error) {
-      if (!(index === 0 && error?.renameFallback)) throw error;
-    } finally {
-      if (timeoutId !== null) clearTimeout(timeoutId);
-    }
-  }
-  return null;
 }
 function isRetryableUpdateCheckError(error) {
   const status = Number(error?.status || 0);
@@ -151,6 +125,8 @@ export async function getLatestAppUpdateWithRetry({
   currentVersion,
   fetchImpl = globalThis.fetch,
   timeoutMs = DEFAULT_TIMEOUT_MS,
+  allowDeveloperPreviews = PREVIEW_BUILD,
+  platform = platformForBuild(),
   retryDelayMs = DEFAULT_RETRY_DELAY_MS,
   maxAttempts = DEFAULT_MAX_ATTEMPTS
 } = {}) {
@@ -158,7 +134,7 @@ export async function getLatestAppUpdateWithRetry({
   let lastError = null;
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     try {
-      return await getLatestAppUpdate({ currentVersion, fetchImpl, timeoutMs });
+      return await getLatestAppUpdate({ currentVersion, fetchImpl, timeoutMs, allowDeveloperPreviews, platform });
     } catch (error) {
       lastError = error;
       if (attempt >= attempts || !isRetryableUpdateCheckError(error)) {

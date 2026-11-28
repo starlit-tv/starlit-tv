@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import { describeTrack } from "../js/ui/screens/player/trackLabelParts.js";
 
 const require = createRequire(import.meta.url);
-const desktop = require("../../composeApp/src/desktopMain/resources/player-ui/track-labels.js");
+const desktop = require("./fixtures/track-labels.cjs");
 
 const cases = [
   { label: "Japanese / Opus / 2.0 / 48 kHz / 192 kbps / JPBD (Stereo)", language: "jpn", languageName: "Japanese" },
@@ -28,7 +28,7 @@ test("TV track labels read like the desktop and phone menus", () => {
   assert.equal(describeTrack(cases[9]).detail, "Opus · Stereo · 192 kbps · JPBD", "TV codec suffix joins with a space");
 });
 
-test("the TV copy of the label rules matches the desktop player copy", () => {
+test("the TV label rules match the pinned desktop compatibility fixture", () => {
   cases.forEach((input) => assert.deepEqual(describeTrack(input), desktop.describeTrack(input), input.label));
 });
 

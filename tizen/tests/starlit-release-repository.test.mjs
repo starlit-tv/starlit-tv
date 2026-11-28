@@ -1,14 +1,10 @@
-import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-  LEGACY_RELEASE_REPO,
-  RENAMED_RELEASE_REPO,
-  releaseRepoForBuild
-} from "../scripts/release-repository.mjs";
+import assert from "node:assert/strict";
+import { releaseRepoForBuild, TV_RELEASE_REPO } from "../scripts/release-repository.mjs";
 
-test("Tizen packages use the old repository before cutover and new one afterward", () => {
-  assert.equal(releaseRepoForBuild(null), LEGACY_RELEASE_REPO);
-  assert.equal(releaseRepoForBuild(LEGACY_RELEASE_REPO), LEGACY_RELEASE_REPO);
-  assert.equal(releaseRepoForBuild(RENAMED_RELEASE_REPO), RENAMED_RELEASE_REPO);
-  assert.equal(releaseRepoForBuild("attacker/untrusted"), LEGACY_RELEASE_REPO);
+test("release feed always identifies the canonical standalone repository", () => {
+  assert.equal(TV_RELEASE_REPO, "starlit-tv/starlit-tv");
+  for (const value of [undefined, "", "Beelzebub2/starlit", "attacker/fork", TV_RELEASE_REPO]) {
+    assert.equal(releaseRepoForBuild(value), TV_RELEASE_REPO);
+  }
 });

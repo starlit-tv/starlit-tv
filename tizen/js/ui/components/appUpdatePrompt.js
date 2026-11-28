@@ -1,3 +1,4 @@
+import { isOfficialTvReleaseUrl } from "../../core/update/releaseChannel.js";
 import { I18n } from "../../i18n/index.js";
 import { QrCodeGenerator } from "../../core/qr/qrCodeGenerator.js";
 import { NuvioDialog } from "./nuvioDialog.js";
@@ -58,7 +59,7 @@ export function showAppUpdatePrompt(update, { documentRef = globalThis.document,
   content.className = "app-update-content";
   const version = documentRef.createElement("div");
   version.className = "app-update-version";
-  version.textContent = /^[vV]/.test(update.tag) ? update.tag : `v${update.tag}`;
+  version.textContent = update.preview ? update.title : (/^[vV]/.test(update.tag) ? update.tag : "v" + update.tag);
   content.appendChild(version);
   const notesLabel = documentRef.createElement("div");
   notesLabel.className = "app-update-notes-label";
@@ -69,7 +70,7 @@ export function showAppUpdatePrompt(update, { documentRef = globalThis.document,
   // The public app cannot call tizen.package.install: that requires a
   // platform-level privilege. Offer a scannable official release URL so a
   // sideloaded installation can be updated by Apps2Samsung on a phone/PC.
-  if (/^https:\/\/github\.com\/Beelzebub2\/(?:nuvio-native|starlit)\/releases\/tag\/v\d+\.\d+\.\d+$/.test(update.releaseUrl || "")) {
+  if (isOfficialTvReleaseUrl(update.releaseUrl)) {
     content.classList.add("app-update-has-qr");
     const instructions = documentRef.createElement("div");
     instructions.className = "app-update-installer-hint";
