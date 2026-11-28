@@ -1,0 +1,201 @@
+/* eslint-disable no-unused-vars */
+import * as internals from "./tizenStreamingServerResolver.js";
+import { TizenUsbTorrentCache } from "../../platform/tizen/tizenUsbTorrentCache.js";
+import { waitForTizenTorrentFirstByte, isLocalTizenTorrentPlaybackUrl } from "./tizenTorrentPlaybackReadiness.js";
+export function createTizenStreamingServerResolverMethods01() {
+  const {
+    Platform,
+    TizenEngineFsService,
+    TizenCapabilities,
+    trustedEngineFsControlHeaders,
+    TIZEN_STREAMING_KIND,
+    removeRequestsByInfoHash,
+    logTizenP2pDebug,
+    normalizeInfoHash,
+    getInfoHash,
+    getMagnetUri,
+    getDirectPlaybackUrl,
+    getTrackerSources,
+    normalizeBaseUrl,
+    uniqueBaseUrls,
+    withTimeout,
+    buildPeerSearchSources,
+    buildPlaybackUrl,
+    selectFileIdx,
+    getFilename,
+    createTorrent,
+    buildResolvedStream
+  } = internals;
+  return {
+    canResolveStream(stream = {}) {
+      return Platform.isTizen() && TizenCapabilities.canUseP2p() && Boolean(getInfoHash(stream));
+    },
+    isTorrentStream(stream = {}) {
+      return Boolean(getInfoHash(stream));
+    },
+    isUnsupportedOnCurrentTizen(stream = {}) {
+      return Platform.isTizen() && this.isTorrentStream(stream) && !TizenCapabilities.canUseP2p();
+    },
+    getResolvedStreamState(stream = {}) {
+      const state = stream?.tizenP2p || stream?.raw?.tizenP2p || null;
+      if (state?.infoHash) {
+        const playbackUrl = String(state.playbackUrl || stream.url || "").trim();
+        if (playbackUrl && !normalizeBaseUrl(playbackUrl)) {
+          return null;
+        }
+        return {
+          kind: TIZEN_STREAMING_KIND,
+          infoHash: normalizeInfoHash(state.infoHash),
+          fileIdx: Number.isFinite(Number(state.fileIdx)) ? Number(state.fileIdx) : -1,
+          playbackUrl,
+          baseUrl: normalizeBaseUrl(state.baseUrl || ""),
+          baseUrlKind: "local-service",
+          mimeType: String(state.mimeType || stream.mimeType || stream.sourceType || "").trim() || null
+        };
+      }
+      const playbackUrl = String(stream?.url || stream?.externalUrl || stream || "").trim();
+      if (!playbackUrl) {
+        return null;
+      }
+      try {
+        const parsed = new URL(playbackUrl);
+        const match = parsed.pathname.match(/\/([0-9a-f]{40})\/(-?\d+)(?:\/|$)/i);
+        if (!match) {
+          return null;
+        }
+        if (!normalizeBaseUrl(playbackUrl)) {
+          return null;
+        }
+        const fileIdx = Number(match[2]);
+        return {
+          kind: TIZEN_STREAMING_KIND,
+          infoHash: String(match[1] || "").toLowerCase(),
+          fileIdx: Number.isFinite(fileIdx) ? fileIdx : -1,
+          playbackUrl,
+          baseUrl: `${parsed.protocol}//${parsed.host}`,
+          baseUrlKind: "local-service",
+          mimeType: String(stream?.mimeType || stream?.sourceType || "").trim() || null
+        };
+      } catch (_) {
+        return null;
+      }
+    },
+    async remove(infoHash, { baseUrl = "", timeoutMs = 2500 } = {}) {
+      const normalizedHash = normalizeInfoHash(infoHash);
+      if (!normalizedHash || !Platform.isTizen()) {
+        return { status: "unsupported" };
+      }
+      const existingRequest = removeRequestsByInfoHash.get(normalizedHash);
+      if (existingRequest) {
+        return existingRequest;
+      }
+      const removeRequest = (async () => {
+        const bases = uniqueBaseUrls([baseUrl, ...TizenEngineFsService.getLocalBaseUrls()]);
+        let lastError = null;
+        for (const candidateBaseUrl of bases) {
+          try {
+            const response = await withTimeout(
+              fetch(`${candidateBaseUrl}/${encodeURIComponent(normalizedHash)}/remove`, {
+                method: "POST",
+                cache: "no-cache",
+                headers: trustedEngineFsControlHeaders(candidateBaseUrl)
+              }),
+              timeoutMs,
+              "Tizen EngineFS remove request timed out"
+            );
+            if (response.ok || response.status === 404) {
+              return { status: "success", baseUrl: candidateBaseUrl };
+            }
+            lastError = new Error(`Tizen EngineFS remove failed with HTTP ${response.status}`);
+          } catch (error) {
+            lastError = error;
+          }
+        }
+        return {
+          status: "unavailable",
+          detail: lastError?.message || "Tizen EngineFS remove endpoint unavailable"
+        };
+      })().finally(() => {
+        removeRequestsByInfoHash.delete(normalizedHash);
+      });
+      removeRequestsByInfoHash.set(normalizedHash, removeRequest);
+      return removeRequest;
+    },
+    async resolve(stream = {}, context = {}) {
+      const isCurrent = () => typeof context.isCurrentRequest !== "function" || context.isCurrentRequest();
+      if (!isCurrent()) return { status: "cancelled" };
+      // A previously resolved loopback ticket can expire when the local engine restarts.
+      // Never treat that ticket as a permanent direct URL during recovery.
+      const directUrl = getDirectPlaybackUrl(stream);
+      if (directUrl && !isLocalTizenTorrentPlaybackUrl(directUrl)) {
+        return { status: "success", stream };
+      }
+      if (!Platform.isTizen()) {
+        return { status: "unsupported" };
+      }
+      if (!TizenCapabilities.canUseP2p()) {
+        return { status: "unsupported", detail: "Tizen P2P streaming is not supported on this TV" };
+      }
+      const infoHash = getInfoHash(stream);
+      if (!infoHash) {
+        return { status: "unsupported", detail: "Missing torrent infoHash" };
+      }
+      const trackerSources = getTrackerSources(stream, getMagnetUri(stream));
+      const fileIndex = Number(
+        stream.fileIdx ?? stream.raw?.fileIdx ?? stream.clientResolve?.fileIdx ?? stream.raw?.clientResolve?.fileIdx
+      );
+      const sources = trackerSources.length ? buildPeerSearchSources(infoHash, trackerSources) : [];
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const localService = await TizenEngineFsService.ensureStarted({ purpose: "p2p" });
+        if (!isCurrent()) return { status: "cancelled" };
+        const baseUrl = localService.baseUrl;
+        if (localService.status !== "success" || !baseUrl) {
+          return {
+            status: "error",
+            detail: localService.detail || "Tizen local EngineFS service did not start"
+          };
+        }
+        // A first USB benchmark can outlast metadata discovery. Use RAM until
+        // an idle benchmark has prepared a cache for the next torrent.
+        if (TizenUsbTorrentCache.isEnabled()) void TizenUsbTorrentCache.configure(baseUrl);
+        try {
+          const createJson = await createTorrent(baseUrl, {
+            infoHash,
+            fileIdx: fileIndex,
+            trackerSources,
+            season: context.season == null ? null : Number(context.season),
+            episode: context.episode == null ? null : Number(context.episode)
+          });
+          if (!isCurrent()) return { status: "cancelled" };
+          const fileIdx = selectFileIdx(stream, createJson);
+          if (!Number.isInteger(fileIdx) || fileIdx < 0 ||
+              (Array.isArray(createJson.files) && !createJson.files[fileIdx])) {
+            return {
+              status: "error",
+              detail: "Tizen streaming server did not return a playable file index"
+            };
+          }
+          if (!/^[a-f0-9]{64}$/.test(createJson.playbackTicket || "")) throw new Error("Local streaming ticket unavailable");
+          const playbackUrl = buildPlaybackUrl(baseUrl, infoHash, fileIdx, sources) +
+            `${sources.length ? "&" : "?"}ticket=${encodeURIComponent(createJson.playbackTicket)}`;
+          const readiness = await waitForTizenTorrentFirstByte(playbackUrl, {
+            isCurrent, setProbeAbort: context.setTizenProbeAbort
+          });
+          if (!isCurrent()) return { status: "cancelled" };
+          if (readiness === "session-lost" && attempt === 0) continue;
+          if (readiness !== "ready") return { status: readiness === "cancelled" ? readiness : "unavailable" };
+          const filename = getFilename(createJson, fileIdx);
+          logTizenP2pDebug("TizenStreamingServerResolver: P2P media ready", { infoHash, fileIdx });
+          return {
+            status: "success",
+            stream: buildResolvedStream(stream, { baseUrl, infoHash, fileIdx, playbackUrl, filename, sources })
+          };
+        } catch (error) {
+          if (!isCurrent()) return { status: "cancelled" };
+          if (attempt === 0 && (error?.status === 403 || error instanceof TypeError)) continue;
+          return { status: "error", detail: error?.message || "Tizen streaming server resolve failed" };
+        }
+      }
+    }
+  };
+}
