@@ -7,6 +7,7 @@ export function createPlayerScreenMethods07() {
     parentalGuideRepository,
     skipIntroRepository,
     PlayerSettingsStore,
+    PlayerController,
     TrackPreferencesStore,
     cleanDisplayText,
     normalizeComparableText,
@@ -308,6 +309,6 @@ export function createPlayerScreenMethods07() {
         this.maybeShowParentalGuideOverlay();
       }
     },
-    ...createPlayerSkipLookupMethods({ PlayerSettingsStore, skipIntroRepository, isSeriesItemType })
+    ...createPlayerSkipLookupMethods({ PlayerSettingsStore, skipIntroRepository, isSeriesItemType, PlayerController })
   };
 }

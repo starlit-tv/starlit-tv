@@ -148,6 +148,7 @@ export function createPlayerScreenMethods09() {
         return false;
       }
       const interval = this.activeSkipInterval;
+      if (interval.manualOnly && !this.isLocalAudioSkipCandidateCurrent?.(interval)) return false;
       const durationSeconds = Number(this.getPlaybackDurationSeconds());
       const currentSeconds = Number(this.getPlaybackCurrentSeconds());
       const intervalTarget = getSkipIntervalTargetSeconds(interval, this.skipIntervals, durationSeconds);

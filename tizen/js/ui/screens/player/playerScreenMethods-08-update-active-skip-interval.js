@@ -65,7 +65,7 @@ export function createPlayerScreenMethods08() {
         nextCategory === "opening" ? "intro" : nextCategory;
       const finalLookup = this.skipLookupReady && this.chapterSkipIntervalsLoaded;
       const trustedChapter = active?.provider === "chapters" && ["opening", "recap"].includes(nextCategory);
-      if (active && (finalLookup || trustedChapter) && this.isSkipIntroPlaybackReady() &&
+      if (active && !active.manualOnly && (finalLookup || trustedChapter) && this.isSkipIntroPlaybackReady() &&
           !this.skipIntervalDismissed && Number(currentTime) >= Number(active.startTime) &&
           this.skipAutoAttemptKey !== nextKey &&
           PlayerSettingsStore.get().autoSkipSegmentTypes?.includes(autoSkipType) && !this.isPartyControlLocked?.()) {

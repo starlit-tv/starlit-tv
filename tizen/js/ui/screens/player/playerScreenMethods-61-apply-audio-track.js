@@ -1,6 +1,7 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 import { describeTrack } from "./trackLabelParts.js";
+import { stopLocalAudioSkip } from "./playerLocalAudioSkip.js";
 
 const trackBadgeText = (badge) =>
   ({
@@ -32,6 +33,7 @@ export function createPlayerScreenMethods61() {
       if (this.isAudioEntryPending(selectedEntry)) {
         return;
       }
+      stopLocalAudioSkip(this);
       if (!automaticFallback) {
         this.failedAutomaticAudioFallbackEntryId = "";
       }

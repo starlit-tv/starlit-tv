@@ -39,6 +39,44 @@ automatic advance also waits through known scenes and an unclassified tail
 after a finite outro. These rules cannot verify an unmarked edition or discover
 an entirely undocumented scene from video content.
 
+### Local audio fallback
+
+When skip markers are enabled, compatible HTML playback can observe its
+already-decoded audio through an independent capture stream and Web Audio
+analyser. It does not modify the audible playback graph, seek to analyse
+audio, download another copy, or send audio or fingerprints to any service.
+The first and last four minutes (or one third of a shorter episode) are
+the only analysis windows. Movies, live/DRM playback, and episodes shorter
+than two minutes are excluded.
+
+Play roughly the first 20 uninterrupted seconds of marked openings or
+endings on at least two nearby episodes in the same season, using the same
+audio track selection. A named chapter or a provider marker with a matching
+declared runtime can seed each reference. A later episode with missing
+markers may show a skip button after at least 12 continuous seconds of
+matching audio if two distinct references agree on the alignment and length. The result
+is a conservative prediction of the remaining segment, so it leaves an
+eight-second margin, never overrides trusted markers or known scenes,
+and is **manual only**, even with automatic skipping enabled. It cannot
+trigger early automatic advance. New or edited openings, ambiguous
+matches, different language tracks, skipped reference audio, or
+unmarked seasons may produce no suggestion.
+
+At most 12 compact references stay in memory while the app runs; nothing
+is written to disk or synced. They are cleared on profile/account changes
+or when skip markers are disabled. The active observation closes on
+source/track changes, pause, seek, route cleanup or a failed audio probe.
+Unsupported, muted, or cross-origin restricted capture fails closed.
+
+Samsung AVPlay and native playback pipelines without accessible
+`captureStream`/Web Audio do not expose decoded audio to the web app.
+The local fallback is unavailable on those paths, including TV models
+whose browsers omit the necessary APIs. Existing chapter and provider
+markers still work. The phone setup relay does not exchange source
+identifiers, audio fingerprints, or detected markers; the app cannot
+prove that a paired phone is analysing the same edition and audio track.
+Chromium capture is tested with generated audio; physical Tizen and webOS
+capture support requires verification on each device.
+
 If a marker is absent, try another release of the episode or retry playback
-later. Some titles have no provider data or usable named chapters. The TV
-client does not perform audio or video fingerprinting.
+later. Some titles have no provider data or usable named chapters.

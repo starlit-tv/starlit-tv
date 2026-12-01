@@ -1,3 +1,5 @@
+import { clearLocalAudioSkipCache } from "../player/localAudioSkipFingerprint.js";
+
 export const SessionStore = {
   normalizeToken(value) {
     const text = String(value ?? "").trim();
@@ -21,6 +23,7 @@ export const SessionStore = {
   },
   set accessToken(value) {
     const normalized = this.normalizeToken(value);
+    if (normalized !== this.accessToken) clearLocalAudioSkipCache();
     if (!normalized) {
       localStorage.removeItem("access_token");
       return;
@@ -39,6 +42,7 @@ export const SessionStore = {
     localStorage.setItem("refresh_token", normalized);
   },
   clear() {
+    clearLocalAudioSkipCache();
     localStorage.removeItem("access_token");
     localStorage.removeItem("refresh_token");
     localStorage.removeItem("is_anonymous_session");
