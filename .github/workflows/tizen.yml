@@ -3,11 +3,11 @@ on:
   workflow_call:
     inputs:
       release_tag:
-        description: Exact version tag whose unsigned Tizen package is built for the main release
+        description: Exact version tag whose unsigned Tizen package is built for the independent TV release
         required: true
         type: string
   pull_request:
-    paths: ['tizen/**', '.github/workflows/tizen.yml', '.github/workflows/windows-release.yml', 'composeApp/src/desktopMain/kotlin/com/nuvio/app/features/myanimelist/**']
+    paths: ['tizen/**', '.github/workflows/tizen.yml', '.github/workflows/tv-release.yml']
   push:
     branches: [Dev]
     paths: ['tizen/**', '.github/workflows/tizen.yml']
@@ -23,6 +23,7 @@ jobs:
     # marked previews; Store/stable acceptance remains a separate physical gate.
     runs-on: ubuntu-latest
     env:
+      STARLIT_TV_RELEASE_CHANNEL: preview
       TRAKT_CLIENT_ID: ${{ vars.TRAKT_CLIENT_ID }}
     defaults:
       run:
@@ -43,7 +44,7 @@ jobs:
       - run: npm audit --audit-level=moderate
       - run: npm run lint
       - run: npm test
-      - name: Match native stable release version
+      - name: Match standalone TV release version
         if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
         env:
           RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}

@@ -93,9 +93,14 @@ export function getSkipIntervalTargetSeconds(interval, intervals = [], durationS
   if (!interval || normalizedType(interval) === "post-credits") {
     return null;
   }
-  const followingScene = findFollowingPostCreditsScene(interval, intervals, durationSeconds);
-  const target = followingScene?.startTime ?? interval.endTime;
-  return Number.isFinite(Number(target)) && (!durationSeconds || Number(target) <= durationSeconds)
+  const category = segmentCategory(interval.type);
+  const target = category === "ending" || category === "movie-credits"
+    ? intervals.filter((scene) => normalizedType(scene) === "post-credits" &&
+        validInterval(scene, durationSeconds) && Number(scene.endTime) > Number(interval.startTime))
+      .reduce((end, scene) => Math.min(end, Number(scene.startTime)), Number(interval.endTime))
+    : Number(interval.endTime);
+  return Number.isFinite(Number(target)) && target > Number(interval.startTime) &&
+    (!durationSeconds || Number(target) <= durationSeconds)
     ? Number(target) : null;
 }
 function normalizeMovieThreshold(value) {

@@ -30,7 +30,9 @@ export function createPlayerScreenMethods09() {
       const shouldShow = Boolean(activeInterval) && playbackReady && !this.skipIntervalDismissed;
       const isVisible = shouldShow && (!this.skipIntroAutoHidden || this.controlsVisible);
       const activeKey = activeInterval ? `${activeInterval.type}:${activeInterval.startTime}:${activeInterval.endTime}` : "none";
-      const renderKey = `${activeKey}|ready:${playbackReady ? 1 : 0}|controls:${this.controlsVisible ? 1 : 0}|hidden:${this.skipIntroAutoHidden ? 1 : 0}|dismissed:${this.skipIntervalDismissed ? 1 : 0}`;
+      const scene = activeInterval && findFollowingPostCreditsScene(activeInterval, this.skipIntervals, this.getPlaybackDurationSeconds());
+      const targetsPostCredits = Boolean(scene && scene.provider !== "heuristic" && Number(scene.startTime) === Number(activeInterval.endTime));
+      const renderKey = `${activeKey}|scene:${targetsPostCredits ? 1 : 0}|ready:${playbackReady ? 1 : 0}|controls:${this.controlsVisible ? 1 : 0}|hidden:${this.skipIntroAutoHidden ? 1 : 0}|dismissed:${this.skipIntervalDismissed ? 1 : 0}`;
       button.classList.toggle("hidden", !isVisible);
       button.classList.toggle("is-raised", Boolean(this.controlsVisible));
       if (!isVisible && this.controlFocusZone === "skipIntro") {
@@ -43,9 +45,6 @@ export function createPlayerScreenMethods09() {
         return;
       }
       if (this.skipIntroRenderedKey !== renderKey || !button.querySelector(".player-skip-intro-btn")) {
-        const targetsPostCredits = Boolean(
-          activeInterval && findFollowingPostCreditsScene(activeInterval, this.skipIntervals, this.getPlaybackDurationSeconds())
-        );
         const label = buildSkipIntervalLabel(activeInterval, { targetsPostCredits });
         const progress = clamp(this.skipIntroCountdownProgress, 0, 1);
         const progressVisible = !this.controlsVisible && !this.skipIntroAutoHidden && !this.skipIntervalDismissed;
@@ -145,13 +144,17 @@ export function createPlayerScreenMethods09() {
       }
     },
     skipActiveInterval() {
-      if (!this.activeSkipInterval) {
+      if (!this.activeSkipInterval || !this.isSkipIntroPlaybackReady()) {
         return false;
       }
       const interval = this.activeSkipInterval;
-      const durationSeconds = this.getPlaybackDurationSeconds();
+      const durationSeconds = Number(this.getPlaybackDurationSeconds());
+      const currentSeconds = Number(this.getPlaybackCurrentSeconds());
       const intervalTarget = getSkipIntervalTargetSeconds(interval, this.skipIntervals, durationSeconds);
-      if (!Number.isFinite(intervalTarget)) {
+      if (!Number.isFinite(intervalTarget) || !Number.isFinite(currentSeconds) ||
+          !Number.isFinite(durationSeconds) || durationSeconds <= 0 ||
+          Math.abs(durationSeconds - this.skipSelectionDuration) >= 1 ||
+          currentSeconds < Number(interval.startTime) || currentSeconds >= intervalTarget) {
         return false;
       }
       // Match Android: never seek past the media duration reported by the player.

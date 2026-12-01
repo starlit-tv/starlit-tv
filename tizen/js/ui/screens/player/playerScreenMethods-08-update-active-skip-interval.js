@@ -60,21 +60,19 @@ export function createPlayerScreenMethods08() {
         this.stopSkipIntroCountdownAnimation();
       }
       this.activeSkipInterval = active;
+      if (previousKey !== nextKey) this.skipAutoAttemptKey = "";
+      const autoSkipType = nextCategory === "ending" ? "outro" :
+        nextCategory === "opening" ? "intro" : nextCategory;
+      const finalLookup = this.skipLookupReady && this.chapterSkipIntervalsLoaded;
+      const trustedChapter = active?.provider === "chapters" && ["opening", "recap"].includes(nextCategory);
+      if (active && (finalLookup || trustedChapter) && this.isSkipIntroPlaybackReady() &&
+          !this.skipIntervalDismissed && Number(currentTime) >= Number(active.startTime) &&
+          this.skipAutoAttemptKey !== nextKey &&
+          PlayerSettingsStore.get().autoSkipSegmentTypes?.includes(autoSkipType) && !this.isPartyControlLocked?.()) {
+        this.skipAutoAttemptKey = nextKey;
+        if (this.skipActiveInterval()) return;
+      }
       if (previousKey !== nextKey) {
-        const intervalType = String(active?.type || "")
-          .trim()
-          .toLowerCase();
-        const autoSkipType = ["outro", "ed", "mixed-ed"].includes(intervalType)
-          ? "outro"
-          : intervalType === "recap"
-            ? "recap"
-            : intervalType === "movie-credits"
-              ? "movie-credits"
-              : "intro";
-        if (active && PlayerSettingsStore.get().autoSkipSegmentTypes?.includes(autoSkipType) && !this.isPartyControlLocked?.()) {
-          this.skipActiveInterval();
-          return;
-        }
         this.renderSkipIntroButton();
         this.updateSkipIntroCountdown(Date.now());
       }

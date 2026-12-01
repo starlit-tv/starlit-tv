@@ -6,7 +6,7 @@ Independent TV client in this repository's `tizen/` subtree. Adapted from [Nuvio
 signature acceptance, installation, launch and basic guest/settings navigation.
 Playback, account sync, sustained local streaming, standby recovery, signed
 update preservation and other Tizen generations are not yet verified.
-The release workflow stays blocked until the exact WGT passes
+Stable release promotion stays blocked until the exact WGT passes
 [the physical-device acceptance protocol](docs/DEVICE-ACCEPTANCE.md).
 
 Build with Node 24:
@@ -34,7 +34,9 @@ MyAnimeList: connect on Starlit desktop, then explicitly select **Sync connectio
 
 See [Apps2Samsung installation](docs/INSTALL.md), [port ownership](docs/PORT-MAP.md), [license notices](docs/NOTICES.md), and [device acceptance](docs/DEVICE-ACCEPTANCE.md). Android and desktop download functionality is unchanged.
 
-The app checks for matching stable Tizen release assets on startup and offers
+For opening, recap and credits detection, see [Skip markers on TV](docs/SKIP-MARKERS.md) for source priority, runtime validation, retry behavior and post-credit protection.
+
+The app checks the standalone TV repository for matching release assets on startup (developer previews only in preview builds) and offers
 a scannable update link. Store-distributed releases opt into Samsung's
 scheduled auto-updates; developer-sideloaded WGTs use Apps2Samsung/TV-Store
 or the optional checksum-verifying PC updater described in

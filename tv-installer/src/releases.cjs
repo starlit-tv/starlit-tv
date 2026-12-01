@@ -7,23 +7,29 @@ const settings = require("../installer.config.json");
 
 const REPO = settings.githubRepo;
 const MAX_CHECKSUMS = 16 * 1024;
-const RELEASE_API = "https://api.github.com/repos/" + REPO + "/releases/latest";
-const PREVIEW_API = "https://api.github.com/repos/" + REPO + "/releases/tags/tv-preview-";
+const RELEASE_API = "https://api.github.com/repos/" + REPO + "/releases?per_page=20";
 
-function stableReleaseTag(release) {
-  if (!release || release.draft || release.prerelease || !/^v\d+\.\d+\.\d+$/.test(String(release.tag_name || ""))) {
-    throw new Error("No verified stable Starlit release is available");
-  }
-  return release.tag_name;
+function selectLatestPreview(releases) {
+  const candidates = (Array.isArray(releases) ? releases : []).filter(release =>
+    release && !release.draft && release.prerelease === true &&
+    /^tv-preview-v\d+\.\d+\.\d+$/.test(String(release.tag_name || ""))
+  );
+  candidates.sort((a, b) => {
+    const left = a.tag_name.slice("tv-preview-v".length).split(".").map(Number);
+    const right = b.tag_name.slice("tv-preview-v".length).split(".").map(Number);
+    return right[0] - left[0] || right[1] - left[1] || right[2] - left[2];
+  });
+  if (!candidates.length) throw new Error("No standalone Starlit TV developer preview is published");
+  return candidates[0];
 }
 
-function expectedReleaseAssets(release, platform = "webos", stableTag = null) {
+function expectedReleaseAssets(release, platform = "webos", versionTag = null) {
   const spec = platformInfo(platform);
   const previewTag = String(release?.tag_name || "");
   if (!release || release.draft || release.prerelease !== true ||
       !/^tv-preview-v\d+\.\d+\.\d+$/.test(previewTag) ||
-      (stableTag !== null && previewTag !== "tv-preview-" + stableTag)) {
-    throw new Error("No matching Starlit TV developer preview is available for the stable release");
+      (versionTag !== null && previewTag !== "tv-preview-" + versionTag)) {
+    throw new Error("No matching Starlit TV developer preview is available");
   }
   const name = spec.filePrefix + "-" + previewTag.slice("tv-preview-v".length) + spec.extension;
   const assets = Array.isArray(release.assets) ? release.assets : [];
@@ -37,10 +43,10 @@ function expectedReleaseAssets(release, platform = "webos", stableTag = null) {
 }
 function approvedAssetUrl(raw, tag, filename) {
   const address = new URL(String(raw || ""));
-  const permittedPaths = [...new Set([REPO, "Beelzebub2/nuvio-native", "Beelzebub2/starlit"])].map(repo =>
-    "/" + repo + "/releases/download/" + tag + "/" + filename);
+  const permittedPath = "/" + REPO + "/releases/download/" + tag + "/" + filename;
   if (address.protocol !== "https:" || address.hostname !== "github.com" ||
-      !permittedPaths.includes(address.pathname) || address.username || address.password) {
+      address.pathname !== permittedPath || address.username || address.password ||
+      address.search || address.hash) {
     throw new Error("Untrusted Starlit release asset URL");
   }
   return address.toString();
@@ -78,19 +84,11 @@ async function fetchVerifiedRelease({
   fetchImpl = globalThis.fetch, onStatus = () => {}, platform = "webos"
 } = {}) {
   const spec = platformInfo(platform);
-  const metadataBuffer = await fetchBounded(fetchImpl, RELEASE_API, 256 * 1024, 10000);
-  const stableTag = stableReleaseTag(JSON.parse(metadataBuffer.toString("utf8")));
-  onStatus("Checking the " + stableTag + " TV developer preview");
-  let previewBuffer;
-  try {
-    previewBuffer = await fetchBounded(fetchImpl, PREVIEW_API + stableTag, 256 * 1024, 10000);
-  } catch (error) {
-    if (/HTTP 404\)/.test(String(error.message))) {
-      throw new Error("The matching " + stableTag + " TV developer preview is not published. Select a local " + spec.extension + " instead.");
-    }
-    throw error;
-  }
-  const assets = expectedReleaseAssets(JSON.parse(previewBuffer.toString("utf8")), platform, stableTag);
+  const metadataBuffer = await fetchBounded(fetchImpl, RELEASE_API, 2 * 1024 * 1024, 10000);
+  const preview = selectLatestPreview(JSON.parse(metadataBuffer.toString("utf8")));
+  const versionTag = preview.tag_name.slice("tv-preview-".length);
+  onStatus("Checking the " + versionTag + " TV developer preview");
+  const assets = expectedReleaseAssets(preview, platform, versionTag);
   onStatus("Checking Starlit's published SHA-256 checksum");
   const sums = await fetchBounded(fetchImpl, assets.checksumUrl, MAX_CHECKSUMS, 15000);
   const expected = parseChecksum(sums.toString("utf8"), assets.filename);
@@ -100,9 +98,9 @@ async function fetchVerifiedRelease({
     throw new Error("Package SHA-256 verification failed; nothing was installed");
   }
   const manifest = platform === "webos" ? inspectIpk(bytes) : await inspectWgt(bytes);
-  if (manifest.version !== stableTag.slice(1)) {
+  if (manifest.version !== versionTag.slice(1)) {
     throw new Error("TV package version does not match its release tag");
   }
   return { bytes, filename: assets.filename, sha256: expected, manifest };
 }
-module.exports = { expectedReleaseAssets, approvedAssetUrl, parseChecksum, fetchBounded, fetchVerifiedRelease };
+module.exports = { selectLatestPreview, expectedReleaseAssets, approvedAssetUrl, parseChecksum, fetchBounded, fetchVerifiedRelease };

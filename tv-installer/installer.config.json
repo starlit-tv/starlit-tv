@@ -1,5 +1,5 @@
 {
-  "githubRepo": "Beelzebub2/starlit",
+  "githubRepo": "starlit-tv/starlit-tv",
   "webos": {
     "appId": "app.starlit.webos",
     "assetPattern": "^Starlit-WebOS-\\d+\\.\\d+\\.\\d+\\.ipk$"

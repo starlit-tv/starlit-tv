@@ -29,11 +29,10 @@ silent desktop updates. Silent *new* installations require
 Windows service, does not add its own autorun entry, and is removed when the
 desktop app is uninstalled.
 
-Release CI rebuilds the TV installer for each tagged Starlit version and publishes
+Standalone release CI rebuilds the TV installer for each tagged TV version and publishes
 the separately labeled **developer-preview** Setup and portable executables, plus
 the SHA-256-verified unpacked-runtime ZIP used by the desktop installer, in
-the matching `tv-preview-vMAJOR.MINOR.PATCH` prerelease, linked from the normal
-release notes, with a matching SHA-256 checksum.
+the matching `tv-preview-vMAJOR.MINOR.PATCH` prerelease in the standalone TV repository, with a matching SHA-256 checksum. Existing desktop builds still reference their original release source until the native installer is migrated.
 This does not mean the installer has passed hardware or dependency-security
 acceptance. The desktop release may bundle the unpacked
 `tv-installer/dist/win-unpacked` folder only when the repository variable
@@ -48,12 +47,13 @@ still **not** a hardware-accepted stable component.
 
 Requires Node.js 24 and a Windows PC on the same private LAN as the TV. Run from the tv-installer directory:
 
+    node scripts/prepare-webos-cli.mjs
     npm ci
     npm run lint
     npm test
     npm start
 
-`npm start` and `npm run dist:win` first copy Starlit's JetBrains Sans fonts from `composeApp` into `src/fonts` (ignored by Git), so run them from a full Starlit checkout.
+`npm start` and `npm run dist:win` first copy Starlit's JetBrains Sans fonts from `branding/fonts` into `src/fonts` (ignored by Git), so run them from a full Starlit TV checkout.
 
 Switch between Samsung and LG in the same window. Each platform supports a validated local package or a checksum-verified official Starlit TV developer-preview asset; launching and uninstalling target only Starlit. Installing an update does not first uninstall the existing version.
 
@@ -85,16 +85,17 @@ The Starlit WGT is intentionally unsigned when built by CI; signing is per TV. I
 2. Select **Find TVs** and choose the LG television, or enter its private IP manually. Confirm the saved device name and Developer Mode passphrase, then click **Pair with LG TV**.
 3. Select a Starlit IPK and click **Install or update Starlit**. Its app ID is **app.starlit.webos**, distinct from Samsung and other TV apps.
 
-LG uses the official pinned webOS CLI. Starlit does not save the Key Server passphrase. For details see the [LG webOS guide](../tizen/docs/WEBOS.md).
+LG uses the pinned webOS CLI source with a Starlit-controlled dependency lock. Starlit does not save the Key Server passphrase. For details see the [LG webOS guide](../tizen/docs/WEBOS.md).
 
 ## Downloading and updating
 
-The installer reads the latest stable Starlit version, then fetches that exact version's separate **`tv-preview-vMAJOR.MINOR.PATCH` developer prerelease**. It uses **Starlit-WebOS-version.ipk** for LG or **Starlit-Tizen-version.wgt** for Samsung, together with the preview's **SHA256SUMS.txt**. The package must match its expected filename, SHA-256, trusted official Starlit release URL, app identity and stable release version. If the matching preview is missing or fails verification, nothing is installed; a local developer package may be selected instead. Preview packages remain subject to real-device and dependency-security acceptance.
+The installer reads the latest matching standalone Starlit TV developer preview from **`tv-preview-vMAJOR.MINOR.PATCH` developer prerelease**. It uses **Starlit-WebOS-version.ipk** for LG or **Starlit-Tizen-version.wgt** for Samsung, together with the preview's **SHA256SUMS.txt**. The package must match its expected filename, SHA-256, trusted official Starlit release URL, app identity and standalone preview version. If the matching preview is missing or fails verification, nothing is installed; a local developer package may be selected instead. Preview packages remain subject to real-device and dependency-security acceptance.
 
 Updates are **manual** in the desktop installer. LG sideloads do not automatically update. Samsung Store auto-update metadata applies only after Seller Office distribution; it does not silently update Developer Mode sideloads. **Uninstall** requires explicit confirmation and may erase local app data.
 
 ## Windows portable build
 
+    node scripts/prepare-webos-cli.mjs
     npm ci
     npm run lint
     npm test
@@ -106,6 +107,6 @@ The dist directory contains **Starlit-TV-Installer-Setup-Windows-*.exe**, a conv
 
 ### Security and runtime limitations
 
-The installer uses a patched Electron runtime, but the official `@webos-tools/cli` still publishes an independently shrinkwrapped dependency tree with unresolved npm advisories (including critical and high severity). Root-level npm overrides do not replace that shrinkwrap. The installer only invokes the allowlisted `ares-setup-device`, `ares-novacom`, `ares-install`, and `ares-launch` commands; it does not intentionally expose the CLI's HTTP server. This limits known entry points but **does not prove the transitive advisories unexploitable**. The stable installer remains blocked pending the dependency review and physical-device acceptance.
+The LG CLI is prepared locally from the fixed upstream 3.2.6 npm archive, verified against both its SHA-256 and published lock integrity. The generated archive is ignored by Git; its exact integrity and production dependencies are pinned by this installer's lockfile. The repack preserves upstream source, licenses and notices. It removes the nested shrinkwrap and POSIX hook that made packaged configuration writable by other users, and updates affected dependencies. Run `npm audit --omit=dev` after a clean install. Preview packaging and a clean audit are not LG device acceptance or stable installer approval. The installer still runs only its four allowlisted LG operations.
 
 The CLI's `ssh2` dependency includes optional native CPU detection which cannot currently be rebuilt against the patched Electron V8 ABI. The portable installer therefore skips dependency rebuilding and relies on SSH's non-native fallback. Basic Windows packaging and unit tests do not replace a real LG pairing/install test.

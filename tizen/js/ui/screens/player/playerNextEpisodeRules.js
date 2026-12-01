@@ -1,5 +1,5 @@
 import {
-  END_OF_VIDEO_EPSILON_SECONDS,
+  END_OF_VIDEO_EPSILON_SECONDS, POST_OUTRO_AUTOPLAY_GAP_SECONDS,
   findFollowingPostCreditsScene
 } from "../../../core/player/skipIntervalRules.js";
 const VALID_NEXT_EPISODE_THRESHOLD_MODES = new Set(["PERCENTAGE", "MINUTES_BEFORE_END"]);
@@ -79,7 +79,8 @@ function shouldShowNextEpisodeCard({
   skipIntervals = [],
   thresholdMode = "PERCENTAGE",
   thresholdPercent = 99,
-  thresholdMinutesBeforeEnd = 2
+  thresholdMinutesBeforeEnd = 2,
+  forAutoplay = false
 } = {}) {
   const duration = Number(durationSeconds);
   const position = Number(positionSeconds);
@@ -88,6 +89,14 @@ function shouldShowNextEpisodeCard({
   }
   if (position > duration + END_OF_VIDEO_EPSILON_SECONDS) return false;
   const outroSegments = getOutroSegments(skipIntervals);
+  if (forAutoplay) {
+    const sceneEnds = skipIntervals.filter((interval) => interval.type === "post-credits" &&
+      Number.isFinite(Number(interval.endTime))).map((interval) => Math.min(duration, Number(interval.endTime)));
+    if (sceneEnds.some((end) => position < end)) return false;
+    if (!sceneEnds.length && outroSegments.length &&
+        duration - Math.max(...outroSegments.map((interval) => interval.endTime)) > POST_OUTRO_AUTOPLAY_GAP_SECONDS &&
+        position < duration - END_OF_VIDEO_EPSILON_SECONDS) return false;
+  }
   if (outroSegments.length) {
     const latestOutroEndSeconds = Math.max(...outroSegments.map((interval) => interval.endTime));
     const postOutroGapSeconds = duration - latestOutroEndSeconds;
@@ -104,6 +113,7 @@ function shouldShowNextEpisodeCard({
       const sceneEnd = Math.min(duration, Number(scene.endTime));
       const userTrigger = duration - userThresholdSeconds;
       if (scene.provider === "heuristic") {
+        if (forAutoplay) return position >= duration - END_OF_VIDEO_EPSILON_SECONDS;
         if (sceneEnd - Number(scene.startTime) < userThresholdSeconds) return false;
         return position >= userTrigger;
       }

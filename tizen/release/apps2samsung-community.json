@@ -2,7 +2,7 @@
   "name": "Starlit TV",
   "description": "TV streaming with Starlit account sync and user-supplied add-ons, adapted from NuvioTVSmart.",
   "category": "media",
-  "repo": "Beelzebub2/starlit",
+  "repo": "starlit-tv/starlit-tv",
   "source": "release",
   "branch": "Dev",
   "enabled": false,
