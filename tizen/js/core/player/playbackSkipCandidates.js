@@ -44,10 +44,17 @@ function pickProviderCandidates(intervals, duration) {
 }
 
 /** Select only after the actual source is loaded. A valid fallback survives an invalid primary. */
-export function selectPlaybackSkipIntervals(apiCandidates = [], chapterCandidates = [], durationSeconds = 0) {
+export function selectPlaybackSkipIntervals(apiCandidates = [], chapterCandidates = [], durationSeconds = 0, localCandidates = []) {
   const duration = Number(durationSeconds);
   if (!Number.isFinite(duration) || duration <= 0) return [];
   const chapters = chapterCandidates.map((interval) => validateCandidate(interval, duration)).filter(Boolean);
   const providers = pickProviderCandidates(apiCandidates, duration);
-  return mergeSkipIntervals(providers, chapters);
+  const selected = mergeSkipIntervals(providers, chapters);
+  const occupied = new Set([...providers, ...chapters].map((interval) => segmentCategory(interval.type)));
+  const local = localCandidates.map((interval) => validateCandidate(interval, duration)).filter((interval) =>
+    interval?.provider === "local-audio" && interval.manualOnly === true &&
+    ["opening", "ending"].includes(segmentCategory(interval.type)) &&
+    !occupied.has(segmentCategory(interval.type)) &&
+    !selected.some((other) => interval.startTime < other.endTime && interval.endTime > other.startTime));
+  return [...selected, ...local];
 }

@@ -5,6 +5,7 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import {build} from "esbuild";
 import {chromium} from "@playwright/test";
+import {verifyLocalAudioCapture} from "./test-local-audio-capture.mjs";
 const root=fileURLToPath(new URL("..",import.meta.url));
 await mkdir(path.join(root,".cache"),{recursive:true});await mkdir(path.join(root,"test-results"),{recursive:true});
 await build({stdin:{contents:`import "./js/app.js";import {Router} from "./js/ui/navigation/router.js";import {ExperienceModeStore} from "./js/data/local/experienceModeStore.js";import {addonRepository} from "./js/data/repository/addonRepository.js";import {savedLibraryRepository} from "./js/data/repository/savedLibraryRepository.js";import {TizenStreamingServerResolver} from "./js/core/p2p/tizenStreamingServerResolver.js";import {showAppUpdatePrompt} from "./js/ui/components/appUpdatePrompt.js";ExperienceModeStore.set({mode:"ADVANCED",addonSetupSkipped:true});globalThis.__starlitSmoke={Router,addonRepository,savedLibraryRepository,TizenStreamingServerResolver,showAppUpdatePrompt};`,resolveDir:root},outfile:path.join(root,".cache/browser-smoke.js"),bundle:true,format:"iife",define:{__NUVIO_APP_VERSION__:'"0.1.0"'},target:"chrome63"});
@@ -121,6 +122,7 @@ try{
   assert.equal(streams[0].url,"https://media.example.org/fixture.mp4");
   console.log("No-WebAssembly ASM.js Worker browser fixture PASS");
  }finally{await legacyContext.close();}
- await writeFile(path.join(root,"test-results/browser-evidence.json"),JSON.stringify({status:"PASS",scope:"Real Chromium UI/HTML5 playback and packaged no-WASM ASM.js Worker; Samsung AVPlay/firmware NOT DEVICE-VERIFIED",evidence},null,2));
+ const audioCapture=await verifyLocalAudioCapture(browser);
+ await writeFile(path.join(root,"test-results/browser-evidence.json"),JSON.stringify({status:"PASS",scope:"Real Chromium UI/HTML5 playback, independent generated audio capture and packaged no-WASM ASM.js Worker; Samsung AVPlay/firmware NOT DEVICE-VERIFIED",evidence,audioCapture},null,2));
  console.log(`Browser UI/playback smoke PASS: ${evidence.length} captures`);
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

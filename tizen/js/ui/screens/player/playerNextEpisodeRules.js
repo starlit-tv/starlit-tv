@@ -57,7 +57,7 @@ function normalizeThresholdMinutesBeforeEnd(value) {
 function getOutroSegments(skipIntervals = []) {
   return (Array.isArray(skipIntervals) ? skipIntervals : [])
     .filter((interval) =>
-      OUTRO_SEGMENT_TYPES.has(
+      !interval?.manualOnly && OUTRO_SEGMENT_TYPES.has(
         String(interval?.type || "")
           .trim()
           .toLowerCase()
@@ -90,6 +90,8 @@ function shouldShowNextEpisodeCard({
   if (position > duration + END_OF_VIDEO_EPSILON_SECONDS) return false;
   const outroSegments = getOutroSegments(skipIntervals);
   if (forAutoplay) {
+    if (skipIntervals.some((interval) => interval?.manualOnly && interval.type === "outro") &&
+        position < duration - END_OF_VIDEO_EPSILON_SECONDS) return false;
     const sceneEnds = skipIntervals.filter((interval) => interval.type === "post-credits" &&
       Number.isFinite(Number(interval.endTime))).map((interval) => Math.min(duration, Number(interval.endTime)));
     if (sceneEnds.some((end) => position < end)) return false;

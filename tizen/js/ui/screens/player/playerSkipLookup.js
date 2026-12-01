@@ -3,6 +3,7 @@ import { fetchMp4Chapters, isMp4Source } from "../../../data/repository/mp4Chapt
 import { chapterSkipIntervals } from "../../../core/player/chapterSkipIntervals.js";
 import { selectPlaybackSkipIntervals } from "../../../core/player/playbackSkipCandidates.js";
 import { segmentCategory } from "../../../core/player/skipIntervalRules.js";
+import { localAudioSkipCandidates, refreshLocalAudioSkip, stopLocalAudioSkip } from "./playerLocalAudioSkip.js";
 
 const MAX_LOOKUP_ATTEMPTS = 3;
 const PROVIDER_RETRY_MS = 10000;
@@ -14,6 +15,8 @@ function playbackDuration(player) {
 }
 
 export function resetPlayerSkipLookup(player) {
+  stopLocalAudioSkip(player);
+  player.lastLocalAudioSkipCandidate = null;
   player.skipIntervalsRequestToken = Number(player.skipIntervalsRequestToken || 0) + 1;
   player.skipLookupDuration = null;
   player.skipSelectionDuration = 0;
@@ -32,7 +35,7 @@ export function resetPlayerSkipLookup(player) {
   player.skipAutoAttemptKey = "";
 }
 
-export function createPlayerSkipLookupMethods({ PlayerSettingsStore, skipIntroRepository, isSeriesItemType,
+export function createPlayerSkipLookupMethods({ PlayerSettingsStore, skipIntroRepository, isSeriesItemType, PlayerController,
   readMatroska = fetchMatroskaChapters, readMp4 = fetchMp4Chapters }) {
   const enabled = () => PlayerSettingsStore.get().skipIntroEnabled;
 
@@ -42,8 +45,10 @@ export function createPlayerSkipLookupMethods({ PlayerSettingsStore, skipIntroRe
       this.skipSelectionDuration = duration;
       const isSeries = isSeriesItemType(this.buildPlaybackIdentityContext().itemType);
       this.skipIntroChapterIntervals = chapterSkipIntervals(this.playerChapters, duration * 1000, !isSeries);
+      const local = this.skipLookupReady && this.chapterSkipIntervalsLoaded
+        ? localAudioSkipCandidates(this, PlayerController, isSeriesItemType) : [];
       const selected = enabled() ? selectPlaybackSkipIntervals(
-        this.skipIntroApiIntervals, this.skipIntroChapterIntervals, duration) : [];
+        this.skipIntroApiIntervals, this.skipIntroChapterIntervals, duration, local) : [];
       // Other pending sources may still identify a scene inside remote credits.
       this.skipIntervals = this.skipLookupReady && this.chapterSkipIntervalsLoaded ? selected :
         selected.filter((interval) => !["ending", "movie-credits"].includes(segmentCategory(interval.type)));
@@ -158,6 +163,14 @@ export function createPlayerSkipLookupMethods({ PlayerSettingsStore, skipIntroRe
     },
 
     refreshSkipIntervalsForPlayback() {
+      refreshLocalAudioSkip(this, PlayerController, enabled(), isSeriesItemType);
+      const candidate = localAudioSkipCandidates(this, PlayerController, isSeriesItemType)[0];
+      const selectedLocal = this.skipIntervals?.find((interval) => interval.manualOnly);
+      if (candidate !== this.lastLocalAudioSkipCandidate ||
+          (selectedLocal && !candidate)) {
+        this.lastLocalAudioSkipCandidate = candidate;
+        this.applyPlaybackSkipCandidates();
+      }
       if (!enabled()) return;
       const duration = playbackDuration(this);
       const durationChanged = this.skipLookupDuration == null ||
@@ -172,6 +185,12 @@ export function createPlayerSkipLookupMethods({ PlayerSettingsStore, skipIntroRe
       if (durationChanged || shouldRetry) void this.fetchSkipIntervals();
       if (!this.chapterSkipIntervalsLoaded && !this.chaptersFetchInFlight &&
           Date.now() >= this.chapterSkipIntervalsRetryAt) void this.refreshChapterSkipIntervals();
+    },
+
+    isLocalAudioSkipCandidateCurrent(interval) {
+      if (!interval?.manualOnly) return true;
+      return enabled() && localAudioSkipCandidates(this, PlayerController, isSeriesItemType).some((candidate) =>
+        interval.type === candidate.type && interval.startTime === candidate.startTime && interval.endTime === candidate.endTime);
     }
   };
 }

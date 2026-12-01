@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
+import { stopLocalAudioSkip } from "./playerLocalAudioSkip.js";
 export function createPlayerScreenMethods73() {
   const { PlayerController, streamRepository, TrackingScrobbleService, ENGINEFS_NAVIGATION_CLEANUP_GRACE_MS } = internals;
   return {
@@ -11,6 +12,7 @@ export function createPlayerScreenMethods73() {
       }
     },
     cleanup() {
+      stopLocalAudioSkip(this);
       this.closeStreamInfo({ restore: false });
       this.stopTrackingBeforeTeardown();
       try {
