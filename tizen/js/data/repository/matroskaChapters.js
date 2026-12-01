@@ -175,7 +175,7 @@ export function requestHeaders(headers = {}) {
   });
   return result;
 }
-export async function fetchRange(url, headers, start, length, signal) {
+export async function fetchRange(url, headers, start, length, signal, status = {}) {
   let reader;
   try {
     const response = await fetch(url, {
@@ -188,6 +188,10 @@ export async function fetchRange(url, headers, start, length, signal) {
       credentials: "omit"
     });
     const range = response.headers.get("content-range");
+    if ([404, 408, 416, 429].includes(response.status) || response.status >= 500) {
+      status.retryable = true;
+      return null;
+    }
     const validStatus = response.status === 206 || (response.status === 200 && start === 0);
     if (
       !validStatus ||
@@ -198,15 +202,19 @@ export async function fetchRange(url, headers, start, length, signal) {
       return null;
     }
     reader = response.body.getReader();
+    const expected = range ? Number(range.match(/^bytes \d+-(\d+)\//i)?.[1]) - start + 1 : 0;
     const bytes = new Uint8Array(length);
     let read = 0;
     while (true) {
       const { done, value } = await reader.read();
       if (done) {
+        if (expected > read) status.retryable = true;
         return bytes.subarray(0, read);
       }
       if (read + value.length > length) {
-        return null;
+        if (response.status !== 200) return null;
+        bytes.set(value.subarray(0, length - read), read);
+        return bytes;
       }
       bytes.set(value, read);
       read += value.length;
@@ -215,6 +223,7 @@ export async function fetchRange(url, headers, start, length, signal) {
       }
     }
   } catch (_) {
+    status.retryable = true;
     return null;
   } finally {
     if (reader) {
@@ -222,11 +231,11 @@ export async function fetchRange(url, headers, start, length, signal) {
     }
   }
 }
-async function elementAt(url, headers, initial, position, maxBytes, signal) {
+async function elementAt(url, headers, initial, position, maxBytes, signal, status) {
   let header = position < initial.length ? readElement(initial, position, initial.length) : null;
   let headerStart = position;
   if (!header) {
-    const probe = await fetchRange(url, headers, position, 64, signal);
+    const probe = await fetchRange(url, headers, position, 64, signal, status);
     if (!probe) {
       return null;
     }
@@ -246,7 +255,7 @@ async function elementAt(url, headers, initial, position, maxBytes, signal) {
   if (position + totalSize <= initial.length) {
     return initial.subarray(position, position + totalSize);
   }
-  const element = await fetchRange(url, headers, position, totalSize, signal);
+  const element = await fetchRange(url, headers, position, totalSize, signal, status);
   return element && element.length === totalSize ? element : null;
 }
 export function isMatroskaSource(url = "", stream = null) {
@@ -265,14 +274,14 @@ export function isMatroskaSource(url = "", stream = null) {
   return /\.(mkv|webm)([?#]|$)/i.test(filename) || /\.(mkv|webm)([?#]|$)/i.test(String(url || ""));
 }
 /** Best-effort chapters over HTTP ranges; any failure leaves playback untouched. */
-export async function fetchMatroskaChapters(url, headers = {}) {
+export async function fetchMatroskaChapters(url, headers = {}, status = {}) {
   if (!/^https?:\/\//i.test(String(url || "")) || typeof AbortController !== "function") {
     return [];
   }
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
   try {
-    const initial = await fetchRange(url, headers, 0, MAX_HEADER_BYTES, controller.signal);
+    const initial = await fetchRange(url, headers, 0, MAX_HEADER_BYTES, controller.signal, status);
     if (!initial) {
       return [];
     }
@@ -288,7 +297,8 @@ export async function fetchMatroskaChapters(url, headers = {}) {
         initial,
         layout.seekHeadPosition,
         MAX_HEADER_BYTES,
-        controller.signal
+        controller.signal,
+        status
       );
       if (seekHead) {
         const relative = matroskaSeekHeadPositions(seekHead).get(ID_CHAPTERS);
@@ -306,10 +316,12 @@ export async function fetchMatroskaChapters(url, headers = {}) {
       initial,
       chaptersPosition,
       MAX_CHAPTERS_BYTES,
-      controller.signal
+      controller.signal,
+      status
     );
     return chapters ? parseMatroskaChapters(chapters) : [];
   } catch (_) {
+    status.retryable = true;
     return [];
   } finally {
     clearTimeout(timeout);

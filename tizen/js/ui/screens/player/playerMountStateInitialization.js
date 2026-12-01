@@ -1,4 +1,5 @@
 import { LivePlaybackWatchClock } from "./livePlaybackUi.js";
+import { resetPlayerSkipLookup } from "./playerSkipLookup.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 export function initializePlayerMountState(params, initialStreamUrl) {
@@ -256,12 +257,8 @@ export function initializePlayerMountState(params, initialStreamUrl) {
   this.parentalGuideLineAnimationFrame = null;
   this.parentalGuideLineProgress = 0;
   this.skipIntervals = [];
-  this.chapterSkipIntervalsLoaded = false;
-  this.chapterSkipIntervalsRetryAt = 0;
-  this.chaptersRequestToken = 0;
-  this.chaptersFetchInFlight = false;
-  this.skipIntroApiIntervals = [];
-  this.skipIntroChapterIntervals = [];
+  resetPlayerSkipLookup(this);
+  this.playerChapters = [];
   this.activeSkipInterval = null;
   this.skipIntervalDismissed = false;
   this.skipIntroAutoHidden = false;

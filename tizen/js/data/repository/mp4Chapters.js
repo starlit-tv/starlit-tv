@@ -422,10 +422,10 @@ export function isMp4Source(url = "", stream = null) {
     /\.(mp4|m4v|mov|qt)([?#]|$)/i.test(String(url || ""))
   );
 }
-async function findMoov(url, headers, signal) {
+async function findMoov(url, headers, signal, status) {
   let offset = 0;
   for (let index = 0; index < MAX_TOP_LEVEL_BOXES; index += 1) {
-    const head = await fetchRange(url, headers, offset, 16, signal);
+    const head = await fetchRange(url, headers, offset, 16, signal, status);
     if (!head || head.length < 8) {
       return null;
     }
@@ -437,7 +437,7 @@ async function findMoov(url, headers, signal) {
       if (box.size > MAX_MOOV_BYTES) {
         return null;
       }
-      const moov = await fetchRange(url, headers, offset, box.size, signal);
+      const moov = await fetchRange(url, headers, offset, box.size, signal, status);
       return moov && moov.length === box.size ? moov : null;
     }
     if (box.size <= 0) {
@@ -448,14 +448,14 @@ async function findMoov(url, headers, signal) {
   return null;
 }
 /** Best-effort MP4/MOV chapters over HTTP ranges. */
-export async function fetchMp4Chapters(url, headers = {}) {
+export async function fetchMp4Chapters(url, headers = {}, status = {}) {
   if (!/^https?:\/\//i.test(String(url || "")) || typeof AbortController !== "function") {
     return [];
   }
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
   try {
-    const moov = await findMoov(url, headers, controller.signal);
+    const moov = await findMoov(url, headers, controller.signal, status);
     if (!moov) {
       return [];
     }
@@ -463,10 +463,11 @@ export async function fetchMp4Chapters(url, headers = {}) {
       if (!Number.isFinite(offset) || !Number.isFinite(size) || size <= 0) {
         return null;
       }
-      return fetchRange(url, headers, offset, size, controller.signal);
+      return fetchRange(url, headers, offset, size, controller.signal, status);
     };
     return await parseMp4MoovChapters(moov, { readSample });
   } catch (_) {
+    status.retryable = true;
     return [];
   } finally {
     clearTimeout(timeout);

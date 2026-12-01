@@ -1,459 +1,193 @@
-import { ANIME_SKIP_API_URL, ANISKIP_API_URL, INTRODB_API_URL } from "../../config.js";
-import { segmentCategory } from "../../core/player/skipIntervalRules.js";
 import { TmdbService } from "../../core/tmdb/tmdbService.js";
-import { Platform } from "../../platform/index.js";
+import { TMDB_API_KEY } from "../../config.js";
 import { AnimeSkipSettingsStore } from "../local/animeSkipSettingsStore.js";
 import { animeIdResolver } from "./animeIdResolver.js";
-const THEINTRODB_MEDIA_URL = "https://api.theintrodb.org/v4/media";
-const CACHE = new Map();
-const CACHE_TTL_MS = 30 * 60 * 1000;
-const CACHE_EMPTY_TTL_MS = 2 * 60 * 1000;
-const CACHE_LIMIT = 200;
-const ANIME_SKIP_SHOW_ID_CACHE = new Map();
-const ANIME_SKIP_SHOW_ID_TTL_MS = 30 * 60 * 1000;
-const OPEN_ENDED_END_SECONDS = Number.MAX_SAFE_INTEGER;
-function readCache(key) {
-  const entry = CACHE.get(key);
-  if (!entry) {
-    return null;
-  }
-  if (entry.expiresAt <= Date.now()) {
-    CACHE.delete(key);
-    return null;
-  }
-  return entry.intervals;
-}
-function writeCache(key, intervals) {
-  if (CACHE.size >= CACHE_LIMIT) {
-    CACHE.delete(CACHE.keys().next().value);
-  }
-  // A failed lookup is retried soon instead of hiding skip data for the session.
-  CACHE.set(key, {
-    intervals,
-    expiresAt: Date.now() + (intervals.length ? CACHE_TTL_MS : CACHE_EMPTY_TTL_MS)
-  });
-}
-function normalizeImdbId(value = "") {
-  const candidate = String(value || "")
-    .trim()
-    .split(":")[0];
-  return /^tt\d+$/i.test(candidate) ? candidate : "";
-}
-function normalizeTmdbId(value = "") {
-  const raw = String(value || "").trim();
-  if (!raw) {
-    return "";
-  }
-  const parts = raw.split(":");
-  const candidate = parts[0].toLowerCase() === "tmdb" ? parts.slice(1) : parts;
-  return candidate.find((part) => /^\d+$/.test(String(part || "").trim())) || "";
-}
-function normalizeBaseUrl(value = "") {
-  const normalized = String(value || "").trim();
-  if (!normalized) {
-    return "";
-  }
-  return normalized.endsWith("/") ? normalized : `${normalized}/`;
-}
-function toSkipInterval(segment, type) {
-  if (!segment || typeof segment !== "object") {
-    return null;
-  }
-  const start = segment.start_sec != null ? Number(segment.start_sec) : Number(segment.start_ms ?? NaN) / 1000;
-  const end = segment.end_sec != null ? Number(segment.end_sec) : Number(segment.end_ms ?? NaN) / 1000;
-  if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start) {
-    return null;
-  }
-  return {
-    startTime: start,
-    endTime: end,
-    type,
-    provider: "introdb"
-  };
-}
-export function mapIntroDbSegmentsToSkipIntervals(data = {}, { isMovie = false } = {}) {
-  if (!isMovie) {
-    return [
-      toSkipInterval(data?.intro, "intro"),
-      toSkipInterval(data?.recap, "recap"),
-      toSkipInterval(data?.outro, "outro"),
-      toSkipInterval(data?.post_credits, "post-credits")
-    ]
-      .filter(Boolean)
-      .sort((left, right) => left.startTime - right.startTime);
-  }
-  const credits = toSkipInterval(data?.outro, "movie-credits");
-  const scene = toSkipInterval(data?.post_credits, "post-credits");
-  const safeCredits =
-    credits && scene && scene.startTime < credits.endTime && scene.endTime > credits.startTime
-      ? { ...credits, endTime: scene.startTime }
-      : credits;
-  return [toSkipInterval(data?.intro, "intro"), toSkipInterval(data?.recap, "recap"), safeCredits, scene]
-    .filter(Boolean)
-    .filter((interval) => interval.endTime > interval.startTime)
-    .sort((left, right) => left.startTime - right.startTime);
-}
-/** AniSkip already reports explicit segment ends; only the type mapping is needed. */
-export function mapAniSkipPayload(payload = {}) {
-  if (!payload?.found || !Array.isArray(payload.results)) {
-    return [];
-  }
-  return payload.results
-    .map((result) => {
-      const start = Number(result?.interval?.startTime);
-      const end = Number(result?.interval?.endTime);
-      const type = String(result?.skipType || "").trim();
-      if (!type || !Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
-        return null;
-      }
-      return { startTime: start, endTime: end, type, provider: "aniskip" };
-    })
-    .filter(Boolean);
-}
-function animeSkipType(name) {
-  switch (
-    String(name || "")
-      .trim()
-      .toLowerCase()
-  ) {
-    case "intro":
-    case "new intro":
-      return "op";
-    case "credits":
-    case "new credits":
-      return "ed";
-    case "mixed intro":
-      return "mixed-op";
-    case "mixed credits":
-      return "mixed-ed";
-    case "recap":
-      return "recap";
-    default:
-      return null;
-  }
-}
-/**
- * Anime-Skip timestamps only mark where a segment starts; each ends where the next begins.
- * Only an ending may run to the end of the episode, and only when it starts in the second half;
- * an open-ended intro or recap is dropped instead of stretching over the whole episode.
- */
-export function animeSkipTimestampsToIntervals(timestamps = [], baseDuration = null) {
-  const sorted = (Array.isArray(timestamps) ? timestamps : [])
-    .map((timestamp) => ({ at: Number(timestamp?.at), name: timestamp?.type?.name }))
-    .filter((timestamp) => Number.isFinite(timestamp.at) && timestamp.at >= 0)
-    .sort((left, right) => left.at - right.at);
-  const intervals = [];
-  sorted.forEach((timestamp, index) => {
-    const type = animeSkipType(timestamp.name);
-    if (!type) {
-      return;
-    }
-    const next = sorted[index + 1] || null;
-    let endTime = null;
-    if (next && next.at > timestamp.at) {
-      endTime = next.at;
-    } else if (
-      segmentCategory(type) === "ending" &&
-      (baseDuration == null || timestamp.at >= Number(baseDuration) / 2)
-    ) {
-      endTime = OPEN_ENDED_END_SECONDS;
-    }
-    if (endTime == null || endTime <= timestamp.at) {
-      return;
-    }
-    intervals.push({
-      startTime: timestamp.at,
-      endTime,
-      type,
-      provider: "animeskip"
-    });
-  });
-  return intervals;
-}
-/**
- * A show can hold several community entries for the same episode, some incomplete. Pick the one
- * covering the most categories, then the one with the most segments.
- */
-export function bestAnimeSkipIntervals(episodes = []) {
-  let best = [];
-  (Array.isArray(episodes) ? episodes : []).forEach((episode) => {
-    const intervals = animeSkipTimestampsToIntervals(
-      episode?.timestamps,
-      Number(episode?.baseDuration) || null
-    );
-    if (!intervals.length) {
-      return;
-    }
-    const categories = new Set(
-      intervals.map((interval) => segmentCategory(interval.type)).filter(Boolean)
-    );
-    const bestCategories = new Set(
-      best.map((interval) => segmentCategory(interval.type)).filter(Boolean)
-    );
-    if (
-      !best.length ||
-      categories.size > bestCategories.size ||
-      (categories.size === bestCategories.size && intervals.length > best.length)
-    ) {
-      best = intervals;
-    }
-  });
-  return best;
-}
-/**
- * Fill each segment category (opening / ending / recap) from the first provider that has it.
- * Lists must be passed in priority order: IntroDB, AniSkip, Anime-Skip.
- */
-export function mergeSkipIntervalsByPriority(providerLists = []) {
-  const chosen = new Map();
-  (Array.isArray(providerLists) ? providerLists : []).forEach((intervals) => {
-    (Array.isArray(intervals) ? intervals : []).forEach((interval) => {
-      const category = segmentCategory(interval?.type);
-      if (!category || chosen.has(category)) {
-        return;
-      }
-      chosen.set(category, interval);
-    });
-  });
-  return [...chosen.values()];
-}
-async function fetchJson(url, options = {}) {
-  const controller = typeof AbortController === "function" ? new AbortController() : null;
-  const timeoutMs = Platform.isTizen() || Platform.isWebOS() ? 8000 : 3500;
-  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
-  try {
-    const response = await fetch(url, {
-      method: options.method || "GET",
-      headers: options.headers || undefined,
-      body: options.body || undefined,
-      mode: "cors",
-      cache: "no-store",
-      signal: controller?.signal
-    });
-    if (!response.ok) {
-      return null;
-    }
-    return await response.json();
-  } catch (_) {
-    return null;
-  } finally {
-    if (timer) {
-      clearTimeout(timer);
-    }
-  }
-}
-async function fetchFromIntroDb(imdbId, season, episode) {
-  const baseUrl = normalizeBaseUrl(INTRODB_API_URL);
-  if (!baseUrl || !imdbId) {
-    return [];
-  }
-  const url = new URL("segments", baseUrl);
-  url.searchParams.set("imdb_id", imdbId);
-  url.searchParams.set("season", String(season));
-  url.searchParams.set("episode", String(episode));
-  const data = await fetchJson(url.toString());
-  return mapIntroDbSegmentsToSkipIntervals(data);
-}
-async function fetchFromTheIntroDb(imdbId, season = null, episode = null) {
-  if (!imdbId) return [];
-  const isMovie = season == null || episode == null;
-  const url = new URL(THEINTRODB_MEDIA_URL);
-  url.searchParams.set("imdb_id", imdbId);
-  if (!isMovie) {
-    url.searchParams.set("season", String(season));
-    url.searchParams.set("episode", String(episode));
-  }
-  const payload = await fetchJson(url.toString());
-  return [
-    ["intro", payload?.intro],
-    ["recap", payload?.recap],
-    [isMovie ? "movie-credits" : "outro", payload?.credits]
-  ].flatMap(([type, segments]) =>
-    (Array.isArray(segments) ? segments : []).flatMap((segment) => {
-      if (segment?.end_ms == null || (segment.start_ms == null && (type === "movie-credits" || type === "outro"))) {
-        return [];
-      }
-      const startTime = Number(segment.start_ms ?? 0) / 1000;
-      const endTime = Number(segment.end_ms) / 1000;
-      if (!Number.isFinite(startTime) || startTime < 0 || !Number.isFinite(endTime) || endTime <= startTime) return [];
-      return [{ startTime, endTime, type, provider: "theintrodb" }];
-    })
-  );
+import { createSkipLookupCache, SkipLookupError, withSkipLookupDeadline } from "./skipLookupRequest.js";
+import { fetchTitleIntervals, fetchAniSkipIntervals, fetchAnimeSkipIntervals, clearSkipProviderCaches } from "./skipProviders.js";
+
+export { mapIntroDbSegmentsToSkipIntervals, mapAniSkipPayload, animeSkipTimestampsToIntervals } from "./skipProviderPayloads.js";
+
+const cache = createSkipLookupCache();
+
+function normalizeImdbId(value) {
+  const id = String(value || "").trim().split(":")[0];
+  return /^tt\d+$/i.test(id) ? id.toLowerCase() : "";
 }
 
-async function fetchFromAniSkip(malId, episode) {
-  const baseUrl = normalizeBaseUrl(ANISKIP_API_URL);
-  if (!baseUrl || !malId || !Number.isFinite(Number(episode)) || Number(episode) <= 0) {
-    return [];
-  }
-  const url = new URL(`skip-times/${encodeURIComponent(malId)}/${Number(episode)}`, baseUrl);
-  ["op", "ed", "recap", "mixed-op", "mixed-ed"].forEach((type) =>
-    url.searchParams.append("types[]", type)
-  );
-  url.searchParams.set("episodeLength", "0");
-  return mapAniSkipPayload(await fetchJson(url.toString()));
+function normalizeTmdbId(value) {
+  const parts = String(value || "").trim().split(":");
+  if (parts.length === 1) return /^\d+$/.test(parts[0]) ? parts[0] : "";
+  if (!["tmdb", "movie", "series", "tv"].includes(parts[0].toLowerCase())) return "";
+  return parts.slice(1).find((part) => /^\d+$/.test(part)) || "";
 }
-function readAnimeSkipShowIds(anilistId) {
-  const entry = ANIME_SKIP_SHOW_ID_CACHE.get(String(anilistId));
-  if (!entry || entry.expiresAt <= Date.now()) {
-    ANIME_SKIP_SHOW_ID_CACHE.delete(String(anilistId));
-    return null;
-  }
-  return entry.ids;
+
+function positiveInteger(value) {
+  const number = Number(value);
+  return Number.isInteger(number) && number > 0 ? number : null;
 }
-async function resolveAnimeSkipShowIds(anilistId, clientId) {
-  const key = String(anilistId);
-  const cached = readAnimeSkipShowIds(key);
-  if (cached) {
-    return cached;
-  }
-  const baseUrl = normalizeBaseUrl(ANIME_SKIP_API_URL);
-  if (!baseUrl) {
-    return [];
-  }
-  const data = await fetchJson(new URL("graphql", baseUrl).toString(), {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-Client-ID": clientId },
-    body: JSON.stringify({
-      query: `{ findShowsByExternalId(service: ANILIST, serviceId: "${key}") { id } }`
-    })
-  });
-  const ids = (data?.data?.findShowsByExternalId || [])
-    .map((show) => String(show?.id || "").trim())
-    .filter(Boolean);
-  if (ANIME_SKIP_SHOW_ID_CACHE.size >= 100) {
-    ANIME_SKIP_SHOW_ID_CACHE.delete(ANIME_SKIP_SHOW_ID_CACHE.keys().next().value);
-  }
-  ANIME_SKIP_SHOW_ID_CACHE.set(key, { ids, expiresAt: Date.now() + ANIME_SKIP_SHOW_ID_TTL_MS });
-  return ids;
+
+function seasonInteger(value) {
+  const number = Number(value);
+  return value != null && value !== "" && Number.isInteger(number) && number >= 0 ? number : null;
 }
-async function fetchFromAnimeSkip(anilistId, episode, season = null) {
-  const settings = AnimeSkipSettingsStore.get();
-  if (!settings?.enabled || !settings?.clientId || !anilistId) {
-    return [];
-  }
-  const baseUrl = normalizeBaseUrl(ANIME_SKIP_API_URL);
-  if (!baseUrl) {
-    return [];
-  }
-  try {
-    const showIds = await resolveAnimeSkipShowIds(anilistId, settings.clientId);
-    for (const showId of showIds) {
-      const data = await fetchJson(new URL("graphql", baseUrl).toString(), {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-Client-ID": settings.clientId },
-        body: JSON.stringify({
-          query: `{ findEpisodesByShowId(showId: "${showId}") { season number baseDuration timestamps { at type { name } } } }`
-        })
-      });
-      const episodes = data?.data?.findEpisodesByShowId;
-      if (!Array.isArray(episodes) || !episodes.length) {
-        continue;
-      }
-      const matching = episodes.filter(
-        (entry) =>
-          Number(entry?.number) === Number(episode) &&
-          (season == null || Number(entry?.season) === Number(season))
-      );
-      // Season numbering can differ between the add-on and Anime-Skip; prefer the
-      // matching season but still use the unfiltered pool when it is empty.
-      const pool = matching.length
-        ? matching
-        : episodes.filter((entry) => Number(entry?.number) === Number(episode));
-      const result = bestAnimeSkipIntervals(pool);
-      if (result.length) {
-        return result;
-      }
+
+/** Canonical episode IDs take precedence over ambiguous add-on metadata. */
+export function resolveSkipEpisodeIdentity(imdbId, season, episode, options = {}) {
+  const videoId = String(options.videoId || "").trim();
+  const contentId = String(options.contentId || "").trim();
+  const parts = videoId.split(":");
+  const explicitImdb = normalizeImdbId(videoId);
+  const titleId = explicitImdb || normalizeImdbId(imdbId) || normalizeImdbId(contentId);
+  const titleSeason = (explicitImdb ? seasonInteger(parts[1]) : null) ?? seasonInteger(season);
+  const titleEpisode = (explicitImdb ? positiveInteger(parts[2]) : null) ?? positiveInteger(episode);
+  const direct = (explicitImdb ? "" : videoId).match(/^(mal|anilist|kitsu):([1-9]\d*)(?::.*)?$/i) ||
+    (!explicitImdb && contentId.match(/^(mal|anilist|kitsu):([1-9]\d*)$/i));
+  const localEpisode = direct && /^(mal|anilist|kitsu):\d+:/i.test(videoId)
+    ? positiveInteger(parts[parts.length - 1]) : null;
+  return {
+    imdbId: titleId,
+    tmdbId: normalizeTmdbId(options.tmdbId) || normalizeTmdbId(contentId) || normalizeTmdbId(videoId),
+    season: titleSeason,
+    episode: localEpisode ?? titleEpisode,
+    direct: direct ? { service: direct[1].toLowerCase(), id: direct[2] } : null,
+    contentId, videoId
+  };
+}
+
+function titleTasks(getIdentity) {
+  return ["introdb", "theintrodb"].map((provider) => ({
+    provider,
+    load: async () => {
+      const { imdbId, season, episode } = await getIdentity() || {};
+      if (!imdbId) return [];
+      return cache.get(JSON.stringify([provider, imdbId, season, episode]),
+        () => fetchTitleIntervals(provider, imdbId, season, episode));
     }
-  } catch (_) {
-    return [];
-  }
-  return [];
+  }));
 }
+
+function once(load) {
+  let promise;
+  return () => promise || (promise = Promise.resolve().then(load));
+}
+
+async function resolveTitleImdb(identity, type) {
+  if (identity.imdbId) return identity.imdbId;
+  if (!identity.tmdbId || !TMDB_API_KEY) return "";
+  return cache.get(JSON.stringify(["tmdb", type, identity.tmdbId]),
+    async () => {
+      // TMDB's shared resolver returns null for both missing IDs and failed
+      // requests. Do not retain that ambiguous outcome as successful metadata.
+      const id = normalizeImdbId(await withSkipLookupDeadline(() => TmdbService.tmdbToImdb(identity.tmdbId, type)));
+      if (!id) throw new SkipLookupError();
+      return id;
+    });
+}
+
+async function animeLookup(identity, getTitleImdb) {
+  if (!identity.direct && (identity.season == null || identity.season === 0)) return null;
+  const imdbId = identity.direct ? identity.imdbId : await getTitleImdb();
+  const ids = await animeIdResolver.resolveAnimeIds({
+    imdbId, contentId: identity.contentId, videoId: identity.videoId, season: identity.direct ? null : identity.season
+  });
+  if (!ids) return null;
+  if (identity.direct) {
+    return { ...ids, [identity.direct.service]: identity.direct.id, episode: identity.episode };
+  }
+  const episode = ids.simklId != null
+    ? await animeIdResolver.resolveAnimeEpisode({
+        simklId: ids.simklId, season: identity.season, episode: identity.episode, seasonVerified: ids.seasonVerified
+      })
+    : ids.seasonVerified || identity.season === 1 ? identity.episode : null;
+  return episode ? { ...ids, episode } : null;
+}
+
+async function titleLookupForSeries(identity, getTitleImdb, getMappedAnime) {
+  if (!identity.direct) {
+    return { imdbId: await getTitleImdb(), season: identity.season, episode: identity.episode };
+  }
+  // An anime-local episode number is not necessarily the title's TVDB number.
+  const mapped = await getMappedAnime();
+  const imdbId = normalizeImdbId(mapped?.imdb);
+  if (!imdbId || (identity.imdbId && identity.imdbId !== imdbId) || !mapped?.simklId) return null;
+  const title = await animeIdResolver.resolveTitleEpisode(mapped.simklId, identity.episode);
+  return title ? { imdbId, ...title } : null;
+}
+
+function animeTasks(identity, getMappedAnime, options) {
+  const settings = AnimeSkipSettingsStore.get();
+  const duration = Number(options.durationSeconds);
+  const durationKey = Number.isFinite(duration) && duration > 0 ? Math.round(duration * 1000) / 1000 : 0;
+  const direct = identity.direct;
+  // A direct MAL ID can be used without waiting for a supplementary mapping.
+  const tasks = [];
+  if (!options.deferAniSkip) tasks.push({
+    provider: "aniskip",
+    load: async () => {
+      const match = direct?.service === "mal"
+        ? { mal: direct.id, episode: identity.episode } : await getMappedAnime();
+      return match?.mal ? cache.get(JSON.stringify(["aniskip", match.mal, match.episode, durationKey]),
+        () => fetchAniSkipIntervals(match.mal, match.episode, durationKey)) : [];
+    }
+  });
+  if (settings?.enabled && settings.clientId) tasks.push({
+    provider: "animeskip",
+    load: async () => {
+      const match = direct?.service === "anilist"
+        ? { anilist: direct.id, episode: identity.episode } : await getMappedAnime();
+      return match?.anilist ? fetchAnimeSkipIntervals(match.anilist, match.episode, settings) : [];
+    }
+  });
+  return tasks;
+}
+
+/** Publish independently settled results; failed providers do not erase successful ones. */
+async function collectCandidates(tasks, onUpdate) {
+  const results = new Map();
+  let retryable = false;
+  let remaining = tasks.length;
+  const candidates = () => tasks.flatMap(({ provider }) => results.get(provider) || []);
+  const publish = () => onUpdate?.(candidates(), { complete: remaining === 0, retryable });
+  if (!tasks.length) publish();
+  await Promise.all(tasks.map(async ({ provider, load }) => {
+    try {
+      results.set(provider, await load());
+    } catch (error) {
+      if (error?.intervals?.length) results.set(provider, error.intervals);
+      if (error?.retryable !== false) retryable = true;
+    } finally {
+      remaining -= 1;
+      publish();
+    }
+  }));
+  return candidates();
+}
+
 export const skipIntroRepository = {
   async getSkipIntervals(imdbId, season, episode, options = {}) {
-    const seasonNumber = Number(season);
-    const episodeNumber = Number(episode);
-    if (season == null || !Number.isInteger(seasonNumber) || seasonNumber < 0 ||
-        !Number.isInteger(episodeNumber) || episodeNumber <= 0) return [];
-    const normalizedImdbId = normalizeImdbId(imdbId) ||
-      (options.tmdbId ? await TmdbService.tmdbToImdb(options.tmdbId, "series") : "") || "";
-    const animeSkipSettings = AnimeSkipSettingsStore.get();
-    const animeSkipKey =
-      animeSkipSettings?.enabled === true
-        ? `animeskip:${String(animeSkipSettings.clientId || "")}`
-        : "animeskip:off";
-    const cacheKey = `${normalizedImdbId || options.contentId || options.videoId || "noid"}:${seasonNumber}:${episodeNumber}:${animeSkipKey}`;
-    const cached = readCache(cacheKey);
-    if (cached) {
-      return cached;
-    }
-    // IntroDB does not depend on the anime ids: start it while Simkl resolves.
-    const introDbPromise = normalizedImdbId
-      ? fetchFromIntroDb(normalizedImdbId, seasonNumber, episodeNumber)
-      : Promise.resolve([]);
-    const fallbackPromise = fetchFromTheIntroDb(normalizedImdbId, seasonNumber, episodeNumber);
-    const animeIds = await animeIdResolver
-      .resolveAnimeIds({
-        imdbId: normalizedImdbId,
-        contentId: options.contentId || "",
-        videoId: options.videoId || "",
-        season: seasonNumber
-      })
-      .catch(() => null);
-    const animeEpisode =
-      animeIds?.simklId != null
-        ? await animeIdResolver
-            .resolveAnimeEpisode({
-              simklId: animeIds.simklId,
-              season: seasonNumber,
-              episode: episodeNumber
-            })
-            .catch(() => episodeNumber)
-        : episodeNumber;
-    const [introDb, aniSkip, animeSkip, fallback] = await Promise.all([
-      introDbPromise,
-      animeIds?.mal ? fetchFromAniSkip(animeIds.mal, animeEpisode) : Promise.resolve([]),
-      animeIds?.anilist
-        ? fetchFromAnimeSkip(animeIds.anilist, animeEpisode, seasonNumber)
-        : Promise.resolve([]),
-      fallbackPromise
-    ]);
-    const intervals = mergeSkipIntervalsByPriority([introDb, aniSkip, animeSkip, fallback]);
-    writeCache(cacheKey, intervals);
-    return intervals;
-  },
-  async getMovieSkipIntervals({ imdbId = "", tmdbId = "", contentId = "", videoId = "" } = {}) {
-    const baseUrl = normalizeBaseUrl(INTRODB_API_URL);
-    const candidates = [imdbId, videoId, contentId]
-      .map((value) => normalizeImdbId(value))
-      .filter(Boolean);
-    let normalizedImdbId = candidates[0] || "";
-    if (!normalizedImdbId) {
-      const normalizedTmdbId = [tmdbId, contentId, videoId]
-        .map((value) => normalizeTmdbId(value))
-        .find(Boolean);
-      if (normalizedTmdbId) {
-        normalizedImdbId = (await TmdbService.tmdbToImdb(normalizedTmdbId, "movie")) || "";
-      }
-    }
-    if (!normalizedImdbId) {
+    const identity = resolveSkipEpisodeIdentity(imdbId, season, episode, options);
+    if (!identity.episode || (!identity.direct && identity.season == null)) {
+      options.onUpdate?.([], { complete: true, retryable: false });
       return [];
     }
-    const cacheKey = `movie:${normalizedImdbId}`;
-    const cached = readCache(cacheKey);
-    if (cached) {
-      return cached;
-    }
-    const primary = baseUrl ? (async () => {
-      const url = new URL("segments", baseUrl);
-      url.searchParams.set("imdb_id", normalizedImdbId);
-      url.searchParams.set("is_movie", "true");
-      return mapIntroDbSegmentsToSkipIntervals(await fetchJson(url.toString()), { isMovie: true });
-    })() : [];
-    const [introDb, fallback] = await Promise.all([primary, fetchFromTheIntroDb(normalizedImdbId)]);
-    const intervals = mergeSkipIntervalsByPriority([introDb, fallback]);
-    writeCache(cacheKey, intervals);
-    return intervals;
+    const getTitleImdb = once(() => resolveTitleImdb(identity, "series"));
+    const getMappedAnime = once(() => cache.get(JSON.stringify(["anime-lookup", identity]),
+      () => animeLookup(identity, getTitleImdb)));
+    const getTitle = once(() => titleLookupForSeries(identity, getTitleImdb, getMappedAnime));
+    const tasks = [...titleTasks(getTitle), ...animeTasks(identity, getMappedAnime, options)];
+    return collectCandidates(tasks, options.onUpdate);
+  },
+
+  async getMovieSkipIntervals(options = {}) {
+    const identity = resolveSkipEpisodeIdentity(options.imdbId, null, null, options);
+    const getTitle = once(async () => ({ imdbId: await resolveTitleImdb(identity, "movie"), season: null, episode: null }));
+    const tasks = titleTasks(getTitle);
+    return collectCandidates(tasks, options.onUpdate);
+  },
+
+  clearCache() {
+    cache.clear();
+    clearSkipProviderCaches();
+    animeIdResolver.clearCache();
   }
 };

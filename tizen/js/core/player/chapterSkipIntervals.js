@@ -82,7 +82,8 @@ export function chapterSkipIntervals(chapters = [], durationMs = 0, isMovie = fa
 export function mergeSkipIntervals(apiIntervals = [], chapterIntervals = []) {
   const categoryFor = (interval) => segmentCategory(interval?.type);
   const chapterCategories = new Set(chapterIntervals.map(categoryFor));
-  const intervals = [...chapterIntervals, ...apiIntervals.filter((interval) => !chapterCategories.has(categoryFor(interval)))];
+  const intervals = [...chapterIntervals, ...apiIntervals.filter((interval) =>
+    categoryFor(interval) === "post-credits" || !chapterCategories.has(categoryFor(interval)))];
   const scenes = intervals.filter((interval) => interval.type === "post-credits");
   return intervals.flatMap((interval) => {
     if (categoryFor(interval) !== "ending" && interval.type !== "movie-credits") return [interval];
