@@ -94,6 +94,8 @@ export function createPlayerScreenMethods73() {
         this.failedPlaybackUrls?.clear?.();
         this.failedPlaybackStreamIds?.clear?.();
         this.skipIntervalsRequestToken = Number(this.skipIntervalsRequestToken || 0) + 1;
+        this.chaptersRequestToken = Number(this.chaptersRequestToken || 0) + 1;
+        this.chaptersFetchInFlight = false;
         this.subtitleLoadToken = (this.subtitleLoadToken || 0) + 1;
         this.subtitleSelectionToken = Number(this.subtitleSelectionToken || 0) + 1;
         this.manifestLoadToken = (this.manifestLoadToken || 0) + 1;

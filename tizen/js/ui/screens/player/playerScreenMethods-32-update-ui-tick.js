@@ -62,17 +62,7 @@ export function createPlayerScreenMethods32() {
       this.syncHdrPresentation?.();
       this.syncChaptersPanelHighlight?.();
       this.syncStartupGateAndParentalGuide?.();
-      if (
-        PlayerSettingsStore.get().skipIntroEnabled &&
-        !this.chapterSkipIntervalsLoaded &&
-        !this.chaptersFetchInFlight &&
-        this.hasPresentedPlaybackFrame &&
-        Number(this.getPlaybackDurationSeconds() || 0) > 0 &&
-        Date.now() >= Number(this.chapterSkipIntervalsRetryAt || 0)
-      ) {
-        this.chapterSkipIntervalsRetryAt = Date.now() + 5000;
-        void this.refreshChapterSkipIntervals?.();
-      }
+      this.refreshSkipIntervalsForPlayback?.();
       syncPlayerPlaybackBadges(this, PlayerController, renderPlayerImageBadgeChip, getTrackLanguageLabel);
       const isLivePlayback = this.isLivePlayback();
       const watchedMs = this.liveWatchClock.update(

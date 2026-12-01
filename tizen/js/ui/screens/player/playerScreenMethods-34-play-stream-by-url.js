@@ -2,6 +2,7 @@
 import * as internals from "./playerScreenContext.js";
 import { LastPlaybackStore } from "../../../data/local/lastPlaybackStore.js";
 import { canContinueTizenFirstFrameWait } from "../../../core/player/tizenFirstFrameBudget.js";
+import { resetPlayerSkipLookup } from "./playerSkipLookup.js";
 export function createPlayerScreenMethods34() {
   const {
     PlayerController,
@@ -252,13 +253,9 @@ export function createPlayerScreenMethods34() {
         this.skipIntroSuppressedKey = "";
         this.skipIntroSuppressedUntil = 0;
         this.stopSkipIntroCountdownAnimation?.();
-        this.chapterSkipIntervalsLoaded = false;
-        this.chapterSkipIntervalsRetryAt = 0;
+        resetPlayerSkipLookup(this);
         this.playerChapters = [];
         this.closeChaptersPanel?.({ restoreFocus: false });
-        this.chaptersRequestToken = Number(this.chaptersRequestToken || 0) + 1;
-        this.skipIntroApiIntervals = [];
-        this.skipIntroChapterIntervals = [];
         void this.fetchSkipIntervals();
       }
       this.currentEngineFsStream = nextEngineFsState || null;

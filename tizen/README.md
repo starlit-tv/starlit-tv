@@ -34,6 +34,8 @@ MyAnimeList: connect on Starlit desktop, then explicitly select **Sync connectio
 
 See [Apps2Samsung installation](docs/INSTALL.md), [port ownership](docs/PORT-MAP.md), [license notices](docs/NOTICES.md), and [device acceptance](docs/DEVICE-ACCEPTANCE.md). Android and desktop download functionality is unchanged.
 
+For opening, recap and credits detection, see [Skip markers on TV](docs/SKIP-MARKERS.md) for source priority, runtime validation, retry behavior and post-credit protection.
+
 The app checks the standalone TV repository for matching release assets on startup (developer previews only in preview builds) and offers
 a scannable update link. Store-distributed releases opt into Samsung's
 scheduled auto-updates; developer-sideloaded WGTs use Apps2Samsung/TV-Store

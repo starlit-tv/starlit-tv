@@ -46,11 +46,14 @@ export function createPlayerScreenMethods23() {
         this.nextEpisodeAutoplayAttemptedKey = "";
         return false;
       }
+      if (settings.skipIntroEnabled && (!this.skipLookupReady || !this.chapterSkipIntervalsLoaded) &&
+          currentSeconds < durationSeconds - 1) return false;
       if (
         !shouldShowNextEpisodeCardRule({
           positionSeconds: currentSeconds,
           durationSeconds,
           skipIntervals: effectiveSkipIntervals,
+          forAutoplay: true,
           thresholdMode: settings.nextEpisodeThresholdMode,
           thresholdPercent: settings.nextEpisodeThresholdPercent,
           thresholdMinutesBeforeEnd: settings.nextEpisodeThresholdMinutesBeforeEnd
