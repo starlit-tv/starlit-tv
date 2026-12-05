@@ -71,6 +71,16 @@ export function createWebOsExactSeekMethods({
     getWebOsExactSeekTargetSeconds() {
       return operations.get(this)?.target ?? null;
     },
+    getWebOsExactSeekMuted() {
+      return operations.get(this)?.muted;
+    },
+    setWebOsExactSeekMuted(muted) {
+      const operation = operations.get(this);
+      if (!operation) return false;
+      operation.muted = Boolean(muted);
+      operation.video.muted = true;
+      return true;
+    },
     setWebOsExactSeekPaused(paused) {
       const operation = operations.get(this);
       if (!operation) return false;
@@ -121,7 +131,7 @@ export function createWebOsExactSeekMethods({
       operation.error = () => {
         if (cleanup(this, operation)) {
           video.pause();
-          video.muted = muted;
+          video.muted = operation.muted;
           this.isPlaying = false;
         }
       };

@@ -2,6 +2,7 @@
 import * as internals from "./playerScreenContext.js";
 import { playerControlsBrightness } from "../../../core/player/hdrSubtitleStyle.js";
 import { readPlaybackHdrState } from "./playerPlaybackBadges.js";
+import { refreshHdrStartupCurtain } from "./playerHdrStartupCurtain.js";
 const HDR_RECHECK_MS = 2500;
 const HDR_RECHECK_WINDOW_MS = 20000;
 export function createPlayerScreenMethods75() {
@@ -11,7 +12,11 @@ export function createPlayerScreenMethods75() {
      * HDR/DV state for presentation. The decoder reports it after the first frames, so a
      * fresh stream is re-checked for a short window and then kept.
      */
-    isCurrentPlaybackHdr() {
+    isCurrentPlaybackHdr({ recheck = false } = {}) {
+      if (PlayerController.isUsingAvPlay?.() &&
+          (!PlayerController.avplayReady || PlayerController.avplaySeekInFlight)) {
+        return this.currentPlaybackIsHdr === true;
+      }
       const now = Date.now();
       const key = JSON.stringify([
         String(PlayerController.playbackEngine || ""),
@@ -32,7 +37,7 @@ export function createPlayerScreenMethods75() {
         return true;
       }
       const checkedAt = Number(this.hdrPlaybackCheckedAt || 0);
-      if (checkedAt && (now - Number(this.hdrPlaybackFirstCheckedAt || now) > HDR_RECHECK_WINDOW_MS || now - checkedAt < HDR_RECHECK_MS)) {
+      if (!recheck && checkedAt && (now - Number(this.hdrPlaybackFirstCheckedAt || now) > HDR_RECHECK_WINDOW_MS || now - checkedAt < HDR_RECHECK_MS)) {
         return this.currentPlaybackIsHdr === true;
       }
       this.hdrPlaybackCheckedAt = now;
@@ -40,13 +45,14 @@ export function createPlayerScreenMethods75() {
       return this.currentPlaybackIsHdr;
     },
     /** Applies the HDR subtitle colors and the control/menu brightness, once per change. */
-    syncHdrPresentation({ force = false } = {}) {
+    syncHdrPresentation({ force = false, recheck = false } = {}) {
+      refreshHdrStartupCurtain(this, PlayerController);
       const uiRoot = this.uiRefs?.root;
       if (!uiRoot || !PlayerController.video) {
         return;
       }
       const wasHdr = this.currentPlaybackIsHdr === true;
-      const isHdr = this.isCurrentPlaybackHdr();
+      const isHdr = this.isCurrentPlaybackHdr({ recheck });
       const style = this.subtitleStyleSettings || {};
       const brightness = playerControlsBrightness(style, isHdr);
       const brightnessText = String(brightness);
