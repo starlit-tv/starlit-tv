@@ -3,19 +3,22 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { crc32, gunzipSync } from "node:zlib";
+import { patchPackager } from "./webos-cli-packager-patch.mjs";
 
 const upstreamUrl = "https://registry.npmjs.org/@webos-tools/cli/-/cli-3.2.6.tgz";
 const upstreamLength = 5_901_117;
 const upstreamSha256 = "721147485138b42f2c955fb25d2ba4045b5494c9da463bd69431ae84ff432543";
 const upstreamSha512 = "VkCV8oBycgd0UTT3n8xOCUKjzIFaJM5MzJWr9BqmHfplUemtMsTBx+1GNOyxio6Ky1mj/iyqAUx4VcUy2nQu3Q==";
-const repackSha256 = "f7dee9a078acdf1d437c070d35a4faa3eec62685c6a374c9370f94d0f9f88ec4";
-const output = new URL("../.generated/webos-cli-3.2.6-starlit.1.tgz", import.meta.url);
-const updates = { "body-parser": "2.4.0", express: "5.3.0", rimraf: "6.1.4" };
+const repackSha256 = "03734dfd0dc675225ded65d81d4d1947d954a9288b1670b3ff00d264e4e45189";
+const output = new URL("../.generated/webos-cli-3.2.6-starlit.2.tgz", import.meta.url);
+const updates = { "body-parser": "2.4.0", express: "5.3.0", rimraf: "6.1.4", tar: "8.1.3", terser: "5.51.4" };
+const removedDependencies = ["combined-stream", "fstream", "temp"];
 const notice = Buffer.from(
   "Starlit qualification repack of LG webos-tools/cli ed7a6994be443207f3427b19f210f6606f004eb6.\n" +
   "Apache-2.0 license and existing third-party notices preserved.\n" +
   "Removed the upstream nested shrinkwrap and its POSIX chmod postinstall hook.\n" +
-  "Changed package metadata to use patched dependency versions; see the Starlit installer lock.\n" +
+  "Updated dependencies; replaced obsolete packager streams and temporary paths with Node filesystem APIs.\n" +
+  "Removed the unused legacy tar-filter-pack module. See the Starlit installer source and lock.\n" +
   "This internally generated archive is not an official LG distribution.\n"
 );
 
@@ -62,7 +65,7 @@ function transform(gz) {
   assert.equal(hash("sha512", gz, "base64"), upstreamSha512, "LG source npm integrity changed");
   const input = gunzipSync(gz, { maxOutputLength: 40 * 1024 * 1024 });
   const output = [];
-  let manifest = false, shrinkwrap = false, license = false;
+  let manifest = false, shrinkwrap = false, license = false, packager = false, legacyFilter = false;
   let offset = 0;
   for (; offset + 512 <= input.length; ) {
     const block = input.subarray(offset, offset + 512);
@@ -89,7 +92,18 @@ function transform(gz) {
       assert.deepEqual(Object.keys(pkg.scripts), ["postinstall"]);
       delete pkg.scripts;
       Object.assign(pkg.dependencies, updates);
+      for (const dependency of removedDependencies) {
+        assert.ok(Object.hasOwn(pkg.dependencies, dependency));
+        delete pkg.dependencies[dependency];
+      }
       output.push(entry(name, Buffer.from(JSON.stringify(pkg, null, 2) + "\n"), block));
+    } else if (name === "package/lib/package.js") {
+      assert.equal(packager, false);
+      packager = true;
+      output.push(entry(name, patchPackager(data), block));
+    } else if (name === "package/lib/tar-filter-pack.js") {
+      assert.equal(legacyFilter, false);
+      legacyFilter = true;
     } else if (name === "package/npm-shrinkwrap.json") {
       assert.equal(shrinkwrap, false);
       shrinkwrap = true;
@@ -99,7 +113,7 @@ function transform(gz) {
     }
     offset = end;
   }
-  assert.ok(manifest && shrinkwrap && license && input.length - offset >= 1024);
+  assert.ok(manifest && shrinkwrap && license && packager && legacyFilter && input.length - offset >= 1024);
   assert.ok(input.subarray(offset).every(b => b === 0));
   output.push(entry("package/STARLIT-REPACK-NOTICE.txt", notice), Buffer.alloc(1024));
   return Buffer.concat(output);
