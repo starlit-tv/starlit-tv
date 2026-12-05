@@ -133,7 +133,7 @@ export function createLibraryScreenMethods02() {
     },
     renderViewModeTabs(state) {
       return `
-          <div class="library-view-mode-row">
+          <div class="library-view-mode-row library-source-tabs">
             <button class="library-view-mode-button focusable${state.viewMode === LIBRARY_VIEW_MODE.SERVERS ? " selected" : ""}" data-action="selectLibraryViewMode" data-view-mode="servers">${escapeHtml(t("library_source_servers", {}, "Servers"))}</button>
             <button class="library-view-mode-button focusable${state.viewMode === LIBRARY_VIEW_MODE.SAVED ? " selected" : ""}"
                     data-action="selectLibraryViewMode" data-view-mode="saved">
@@ -142,6 +142,9 @@ export function createLibraryScreenMethods02() {
             <button class="library-view-mode-button focusable${state.viewMode === LIBRARY_VIEW_MODE.CLOUD ? " selected" : ""}"
                     data-action="selectLibraryViewMode" data-view-mode="cloud">
               ${escapeHtml(t("library_source_cloud", {}, "Cloud"))}
+            </button>
+            <button class="library-view-mode-button focusable" data-action="openEpisodeCalendar">
+              ${escapeHtml(t("calendar_title", {}, "Episode calendar"))}
             </button>
           </div>
         `;

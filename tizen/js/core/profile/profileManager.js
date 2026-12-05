@@ -2,6 +2,7 @@ import { SessionStore } from "../storage/sessionStore.js";
 import { LocalStore } from "../storage/localStore.js";
 import { clearProfileLocalData } from "./profileLocalDataReset.js";
 import { clearLocalAudioSkipCache } from "../player/localAudioSkipFingerprint.js";
+import { clearCalendarCache } from "../calendar/calendarCache.js";
 const PROFILES_KEY = "profiles";
 const ACTIVE_PROFILE_ID_KEY = "activeProfileId";
 const REMEMBER_LAST_PROFILE_KEY = "rememberLastProfile";
@@ -17,6 +18,7 @@ function mutateProfiles(operation) {
 async function removeLocalProfileData(id) {
   if (id === "1") return;
   clearLocalAudioSkipCache();
+  clearCalendarCache();
   const sessionToken = SessionStore.accessToken;
   profileDataVersions.set(id, (profileDataVersions.get(id) || 0) + 1);
   if (ProfileManager.getActiveProfileId() === id) {
@@ -161,7 +163,10 @@ export const ProfileManager = {
     return getFirstAvailableProfileIndex(profiles);
   },
   async setActiveProfile(id) {
-    if (String(id) !== String(this.getActiveProfileId())) clearLocalAudioSkipCache();
+    if (String(id) !== String(this.getActiveProfileId())) {
+      clearLocalAudioSkipCache();
+      clearCalendarCache();
+    }
     LocalStore.set(ACTIVE_PROFILE_ID_KEY, String(id));
     LocalStore.set(HAS_EVER_SELECTED_PROFILE_KEY, true);
   },
@@ -179,6 +184,7 @@ export const ProfileManager = {
   },
   clearActiveProfile() {
     clearLocalAudioSkipCache();
+    clearCalendarCache();
     LocalStore.remove(ACTIVE_PROFILE_ID_KEY);
   },
   async createProfile({

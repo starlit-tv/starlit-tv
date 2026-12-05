@@ -36,6 +36,21 @@ See [Apps2Samsung installation](docs/INSTALL.md), [port ownership](docs/PORT-MAP
 
 For opening, recap and credits detection, see [Skip markers on TV](docs/SKIP-MARKERS.md) for source priority, runtime validation, retry behavior and post-credit protection.
 
+**Episode calendar:** open Library and select Episode calendar. Month view shows
+the number of dated episodes each day; Agenda lists the selected month's releases.
+Choose an episode to open its series details and season. The calendar follows up
+to 150 series in the active profile, prioritizing activity in the last 90 days
+and saved titles. It skips paused/dropped Simkl series, read-only MDBList entries,
+movies and private media-server IDs. Dates come from compatible, enabled metadata
+add-ons; missing and invalid dates are never inferred. Date-only values keep
+their stated day, while timestamp values use the TV's local timezone. Metadata
+requests use at most three concurrent lookups and two compatible sources per
+title. The memory-only cache is cleared on profile/account changes; no new
+backend, schedule sync or notifications are required. If a profile explicitly
+declares a child restriction, the calendar stays unavailable until a shared
+age-rating policy can safely filter schedules. The behavior draws on
+[NuvioMobile's episode calendar](https://github.com/NuvioMedia/NuvioMobile/pull/2889).
+
 The app checks the standalone TV repository for matching release assets on startup (developer previews only in preview builds) and offers
 a scannable update link. Store-distributed releases opt into Samsung's
 scheduled auto-updates; developer-sideloaded WGTs use Apps2Samsung/TV-Store

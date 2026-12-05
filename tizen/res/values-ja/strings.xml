@@ -3475,4 +3475,15 @@
     <string name="addon_tracking_consent_title">追跡アドオン</string>
     <string name="addon_tracking_consent_body">%1$s は再生操作（再生、一時停止、停止、再生位置）とライブラリの変更（追加、削除、視聴済み、未視聴）を受信できます。この情報は Starlit の外部に送信され、アドオン提供者に渡ります。</string>
     <string name="addon_tracking_consent_checkbox">再生とライブラリの活動をこのアドオンと共有することに同意します</string>
+    <string name="calendar_title">エピソードカレンダー</string>
+    <string name="calendar_back">戻る</string>
+    <string name="calendar_previous_month">前の月</string>
+    <string name="calendar_next_month">次の月</string>
+    <string name="calendar_today">今日</string>
+    <string name="calendar_month">月</string>
+    <string name="calendar_agenda">予定一覧</string>
+    <string name="calendar_empty">配信予定のエピソードはありません</string>
+    <string name="calendar_more">さらに表示</string>
+    <string name="calendar_unavailable">カレンダーを利用できません</string>
+    <string name="calendar_partial">一部の配信予定を読み込めませんでした</string>
 </resources>

@@ -3476,4 +3476,15 @@
     <string name="addon_tracking_consent_title">Sporingstilføjelse</string>
     <string name="addon_tracking_consent_body">%1$s kan modtage afspilningshandlinger (start, pause, stop og position) og biblioteksændringer (tilføjet, fjernet, set og ikke set). Oplysningerne forlader Starlit og sendes til tilføjelsens udbyder.</string>
     <string name="addon_tracking_consent_checkbox">Jeg accepterer at dele afspilnings- og biblioteksaktivitet med denne tilføjelse.</string>
+    <string name="calendar_title">Episodekalender</string>
+    <string name="calendar_back">Tilbage</string>
+    <string name="calendar_previous_month">Forrige måned</string>
+    <string name="calendar_next_month">Næste måned</string>
+    <string name="calendar_today">I dag</string>
+    <string name="calendar_month">Måned</string>
+    <string name="calendar_agenda">Oversigt</string>
+    <string name="calendar_empty">Ingen planlagte episoder</string>
+    <string name="calendar_more">Flere episoder</string>
+    <string name="calendar_unavailable">Kalenderen er ikke tilgængelig</string>
+    <string name="calendar_partial">Nogle udsendelsesdatoer kunne ikke indlæses</string>
 </resources>

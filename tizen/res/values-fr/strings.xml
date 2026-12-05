@@ -3477,4 +3477,15 @@
     <string name="addon_tracking_consent_title">Extension de suivi</string>
     <string name="addon_tracking_consent_body">%1$s peut recevoir vos actions de lecture (lancer, pause, arrêt et position) ainsi que les modifications de votre bibliothèque (ajout, retrait, vu, non vu). Ces données quittent Starlit et sont transmises au fournisseur de l’extension.</string>
     <string name="addon_tracking_consent_checkbox">J’accepte de partager mon activité de lecture et ma bibliothèque avec cette extension</string>
+    <string name="calendar_title">Calendrier des épisodes</string>
+    <string name="calendar_back">Retour</string>
+    <string name="calendar_previous_month">Mois précédent</string>
+    <string name="calendar_next_month">Mois suivant</string>
+    <string name="calendar_today">Aujourd’hui</string>
+    <string name="calendar_month">Mois</string>
+    <string name="calendar_agenda">Agenda</string>
+    <string name="calendar_empty">Aucun épisode prévu</string>
+    <string name="calendar_more">Plus d’épisodes</string>
+    <string name="calendar_unavailable">Calendrier indisponible</string>
+    <string name="calendar_partial">Certaines dates n’ont pas pu être chargées</string>
 </resources>

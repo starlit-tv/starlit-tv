@@ -3488,4 +3488,15 @@
     <string name="addon_tracking_consent_title">Πρόσθετο παρακολούθησης</string>
     <string name="addon_tracking_consent_body">Το %1$s μπορεί να λαμβάνει ενέργειες αναπαραγωγής (έναρξη, παύση, διακοπή και θέση) και αλλαγές βιβλιοθήκης (προσθήκη, αφαίρεση, προβλήθηκε, δεν προβλήθηκε). Τα δεδομένα αποστέλλονται εκτός Starlit στον πάροχο του πρόσθετου.</string>
     <string name="addon_tracking_consent_checkbox">Συμφωνώ να κοινοποιούνται οι δραστηριότητες αναπαραγωγής και βιβλιοθήκης</string>
+    <string name="calendar_title">Ημερολόγιο επεισοδίων</string>
+    <string name="calendar_back">Πίσω</string>
+    <string name="calendar_previous_month">Προηγούμενος μήνας</string>
+    <string name="calendar_next_month">Επόμενος μήνας</string>
+    <string name="calendar_today">Σήμερα</string>
+    <string name="calendar_month">Μήνας</string>
+    <string name="calendar_agenda">Πρόγραμμα</string>
+    <string name="calendar_empty">Δεν υπάρχουν προγραμματισμένα επεισόδια</string>
+    <string name="calendar_more">Περισσότερα επεισόδια</string>
+    <string name="calendar_unavailable">Το ημερολόγιο δεν είναι διαθέσιμο</string>
+    <string name="calendar_partial">Δεν ήταν δυνατή η φόρτωση ορισμένων προγραμμάτων</string>
 </resources>

@@ -3474,4 +3474,15 @@
     <string name="addon_tracking_consent_title">Tracking-Addon</string>
     <string name="addon_tracking_consent_body">%1$s kann Wiedergabeaktionen (Start, Pause, Stopp und Position) sowie Bibliotheksänderungen (hinzugefügt, entfernt, gesehen, ungesehen) empfangen. Diese Daten verlassen Starlit und gehen an den Addon-Anbieter.</string>
     <string name="addon_tracking_consent_checkbox">Ich stimme der Weitergabe meiner Wiedergabe- und Bibliotheksaktivität zu</string>
+    <string name="calendar_title">Episodenkalender</string>
+    <string name="calendar_back">Zurück</string>
+    <string name="calendar_previous_month">Vorheriger Monat</string>
+    <string name="calendar_next_month">Nächster Monat</string>
+    <string name="calendar_today">Heute</string>
+    <string name="calendar_month">Monat</string>
+    <string name="calendar_agenda">Übersicht</string>
+    <string name="calendar_empty">Keine geplanten Episoden</string>
+    <string name="calendar_more">Weitere Episoden</string>
+    <string name="calendar_unavailable">Kalender nicht verfügbar</string>
+    <string name="calendar_partial">Einige Sendetermine konnten nicht geladen werden</string>
 </resources>

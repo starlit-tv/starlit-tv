@@ -3481,4 +3481,15 @@
     <string name="addon_tracking_consent_title">Takip eklentisi</string>
     <string name="addon_tracking_consent_body">%1$s oynatma işlemlerini (başlatma, duraklatma, durdurma ve konum) ve kitaplık değişikliklerini (eklendi, kaldırıldı, izlendi, izlenmedi) alabilir. Bu bilgiler Starlit dışına, eklenti sağlayıcısına gönderilir.</string>
     <string name="addon_tracking_consent_checkbox">Oynatma ve kitaplık etkinliğimi bu eklentiyle paylaşmayı kabul ediyorum</string>
+    <string name="calendar_title">Bölüm takvimi</string>
+    <string name="calendar_back">Geri</string>
+    <string name="calendar_previous_month">Önceki ay</string>
+    <string name="calendar_next_month">Sonraki ay</string>
+    <string name="calendar_today">Bugün</string>
+    <string name="calendar_month">Ay</string>
+    <string name="calendar_agenda">Program</string>
+    <string name="calendar_empty">Planlanmış bölüm yok</string>
+    <string name="calendar_more">Daha fazla bölüm</string>
+    <string name="calendar_unavailable">Takvim kullanılamıyor</string>
+    <string name="calendar_partial">Bazı yayın tarihleri yüklenemedi</string>
 </resources>

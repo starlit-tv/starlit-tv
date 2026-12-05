@@ -3477,4 +3477,15 @@
     <string name="addon_tracking_consent_title">إضافة تتبّع</string>
     <string name="addon_tracking_consent_body">يمكن لإضافة %1$s تلقي نشاط التشغيل (التشغيل والإيقاف المؤقت والإيقاف والموضع) وتغييرات المكتبة (الإضافة والحذف والمشاهدة وعدم المشاهدة). تغادر هذه المعلومات Starlit وتُرسل إلى مزوّد الإضافة.</string>
     <string name="addon_tracking_consent_checkbox">أوافق على مشاركة نشاط التشغيل والمكتبة مع هذه الإضافة</string>
+    <string name="calendar_title">تقويم الحلقات</string>
+    <string name="calendar_back">رجوع</string>
+    <string name="calendar_previous_month">الشهر السابق</string>
+    <string name="calendar_next_month">الشهر التالي</string>
+    <string name="calendar_today">اليوم</string>
+    <string name="calendar_month">الشهر</string>
+    <string name="calendar_agenda">جدول الحلقات</string>
+    <string name="calendar_empty">لا توجد حلقات مجدولة</string>
+    <string name="calendar_more">المزيد من الحلقات</string>
+    <string name="calendar_unavailable">التقويم غير متاح</string>
+    <string name="calendar_partial">تعذر تحميل بعض المواعيد</string>
 </resources>

@@ -3474,4 +3474,15 @@
     <string name="addon_tracking_consent_title">ट्रैकिंग ऐड-ऑन</string>
     <string name="addon_tracking_consent_body">%1$s प्लेबैक की गतिविधियाँ (चलाना, रोकना, बंद करना और स्थिति) और लाइब्रेरी के बदलाव (जोड़ा, हटाया, देखा और नहीं देखा) प्राप्त कर सकता है। यह जानकारी Starlit से बाहर ऐड-ऑन प्रदाता को भेजी जाएगी।</string>
     <string name="addon_tracking_consent_checkbox">मैं इस ऐड-ऑन के साथ प्लेबैक और लाइब्रेरी की गतिविधि साझा करने की सहमति देता/देती हूँ।</string>
+    <string name="calendar_title">एपिसोड कैलेंडर</string>
+    <string name="calendar_back">वापस</string>
+    <string name="calendar_previous_month">पिछला महीना</string>
+    <string name="calendar_next_month">अगला महीना</string>
+    <string name="calendar_today">आज</string>
+    <string name="calendar_month">महीना</string>
+    <string name="calendar_agenda">कार्यसूची</string>
+    <string name="calendar_empty">कोई निर्धारित एपिसोड नहीं</string>
+    <string name="calendar_more">और एपिसोड</string>
+    <string name="calendar_unavailable">कैलेंडर उपलब्ध नहीं है</string>
+    <string name="calendar_partial">कुछ समय-सारिणियाँ लोड नहीं हो सकीं</string>
 </resources>

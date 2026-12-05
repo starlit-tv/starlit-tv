@@ -3510,4 +3510,15 @@
     <string name="addon_tracking_consent_title">Componente di tracciamento</string>
     <string name="addon_tracking_consent_body">%1$s può ricevere le attività di riproduzione (avvio, pausa, arresto e posizione) e le modifiche alla libreria (aggiunto, rimosso, visto, non visto). Questi dati lasciano Starlit e vengono inviati al fornitore del componente.</string>
     <string name="addon_tracking_consent_checkbox">Acconsento a condividere riproduzione e libreria con questo componente</string>
+    <string name="calendar_title">Calendario episodi</string>
+    <string name="calendar_back">Indietro</string>
+    <string name="calendar_previous_month">Mese precedente</string>
+    <string name="calendar_next_month">Mese successivo</string>
+    <string name="calendar_today">Oggi</string>
+    <string name="calendar_month">Mese</string>
+    <string name="calendar_agenda">Agenda</string>
+    <string name="calendar_empty">Nessun episodio programmato</string>
+    <string name="calendar_more">Altri episodi</string>
+    <string name="calendar_unavailable">Calendario non disponibile</string>
+    <string name="calendar_partial">Impossibile caricare alcune date</string>
 </resources>

@@ -159,6 +159,18 @@ export function createLibraryScreenMethods05() {
       return true;
     },
     handleFilterRowHorizontalNavigation(event, current) {
+      if (current?.closest?.(".library-source-tabs")) {
+        const code = Number(event?.keyCode || 0);
+        const delta = code === 37 ? -1 : code === 39 ? 1 : 0;
+        if (!delta) return false;
+        const buttons = Array.from(this.container.querySelectorAll(".library-source-tabs .focusable"))
+          .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
+        const index = buttons.indexOf(current);
+        if (index < 0) return false;
+        event?.preventDefault?.();
+        this.setFocusedNode(buttons[index + delta] || current);
+        return true;
+      }
       if (!current || !current.matches?.(".library-picker-anchor.focusable") || !current.closest?.(".library-picker-row")) {
         return false;
       }
@@ -194,7 +206,8 @@ export function createLibraryScreenMethods05() {
       if (!direction) {
         return false;
       }
-      const target = this.resolveRelativePickerRowNode(current, direction);
+      const target = this.resolveRelativePickerRowNode(current, direction) ||
+        (direction === "up" ? findNearestNodeByCenterX(current, Array.from(this.container.querySelectorAll(".library-source-tabs .focusable"))) : null);
       if (!target || target === current) {
         return false;
       }

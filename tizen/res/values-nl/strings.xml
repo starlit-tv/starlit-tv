@@ -3476,4 +3476,15 @@
     <string name="addon_tracking_consent_title">Tracking-add-on</string>
     <string name="addon_tracking_consent_body">%1$s kan afspeelacties (starten, pauzeren, stoppen en positie) en bibliotheekwijzigingen (toegevoegd, verwijderd, bekeken, onbekeken) ontvangen. Deze gegevens verlaten Starlit en gaan naar de aanbieder van de add-on.</string>
     <string name="addon_tracking_consent_checkbox">Ik ga akkoord met het delen van afspeel- en bibliotheekactiviteit</string>
+    <string name="calendar_title">Afleveringskalender</string>
+    <string name="calendar_back">Terug</string>
+    <string name="calendar_previous_month">Vorige maand</string>
+    <string name="calendar_next_month">Volgende maand</string>
+    <string name="calendar_today">Vandaag</string>
+    <string name="calendar_month">Maand</string>
+    <string name="calendar_agenda">Agenda</string>
+    <string name="calendar_empty">Geen geplande afleveringen</string>
+    <string name="calendar_more">Meer afleveringen</string>
+    <string name="calendar_unavailable">Kalender niet beschikbaar</string>
+    <string name="calendar_partial">Sommige uitzenddata konden niet worden geladen</string>
 </resources>

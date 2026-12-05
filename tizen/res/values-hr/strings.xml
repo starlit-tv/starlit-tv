@@ -3471,4 +3471,15 @@
     <string name="addon_tracking_consent_title">Dodatak za praćenje</string>
     <string name="addon_tracking_consent_body">%1$s može primati podatke o reprodukciji (pokretanje, pauza, zaustavljanje i položaj) i promjenama biblioteke (dodano, uklonjeno, pogledano i nepogledano). Ti podaci napuštaju Starlit i šalju se pružatelju dodatka.</string>
     <string name="addon_tracking_consent_checkbox">Pristajem dijeliti aktivnost gledanja i knjižnicu s ovim dodatkom.</string>
+    <string name="calendar_title">Kalendar epizoda</string>
+    <string name="calendar_back">Natrag</string>
+    <string name="calendar_previous_month">Prethodni mjesec</string>
+    <string name="calendar_next_month">Sljedeći mjesec</string>
+    <string name="calendar_today">Danas</string>
+    <string name="calendar_month">Mjesec</string>
+    <string name="calendar_agenda">Raspored</string>
+    <string name="calendar_empty">Nema zakazanih epizoda</string>
+    <string name="calendar_more">Više epizoda</string>
+    <string name="calendar_unavailable">Kalendar nije dostupan</string>
+    <string name="calendar_partial">Neki rasporedi nisu učitani</string>
 </resources>

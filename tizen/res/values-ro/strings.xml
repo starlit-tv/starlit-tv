@@ -3474,4 +3474,15 @@
     <string name="addon_tracking_consent_title">Extensie de urmărire</string>
     <string name="addon_tracking_consent_body">%1$s poate primi activitatea de redare (pornire, pauză, oprire și poziție) și modificările bibliotecii (adăugat, eliminat, vizionat, nevizionat). Aceste date părăsesc Starlit și ajung la furnizorul extensiei.</string>
     <string name="addon_tracking_consent_checkbox">Sunt de acord să partajez activitatea de redare și bibliotecă cu această extensie</string>
+    <string name="calendar_title">Calendarul episoadelor</string>
+    <string name="calendar_back">Înapoi</string>
+    <string name="calendar_previous_month">Luna precedentă</string>
+    <string name="calendar_next_month">Luna următoare</string>
+    <string name="calendar_today">Astăzi</string>
+    <string name="calendar_month">Lună</string>
+    <string name="calendar_agenda">Agendă</string>
+    <string name="calendar_empty">Niciun episod programat</string>
+    <string name="calendar_more">Mai multe episoade</string>
+    <string name="calendar_unavailable">Calendar indisponibil</string>
+    <string name="calendar_partial">Unele date nu au putut fi încărcate</string>
 </resources>

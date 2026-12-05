@@ -3474,4 +3474,15 @@
     <string name="addon_tracking_consent_title">Doplněk pro sledování</string>
     <string name="addon_tracking_consent_body">%1$s může přijímat informace o přehrávání (spuštění, pozastavení, zastavení a pozice) i změnách knihovny (přidání, odebrání, zhlédnuto, nezhlédnuto). Údaje opustí Starlit a odešlou se provozovateli doplňku.</string>
     <string name="addon_tracking_consent_checkbox">Souhlasím se sdílením přehrávání a knihovny s tímto doplňkem</string>
+    <string name="calendar_title">Kalendář epizod</string>
+    <string name="calendar_back">Zpět</string>
+    <string name="calendar_previous_month">Předchozí měsíc</string>
+    <string name="calendar_next_month">Další měsíc</string>
+    <string name="calendar_today">Dnes</string>
+    <string name="calendar_month">Měsíc</string>
+    <string name="calendar_agenda">Přehled</string>
+    <string name="calendar_empty">Žádné naplánované epizody</string>
+    <string name="calendar_more">Další epizody</string>
+    <string name="calendar_unavailable">Kalendář není dostupný</string>
+    <string name="calendar_partial">Některé termíny se nepodařilo načíst</string>
 </resources>

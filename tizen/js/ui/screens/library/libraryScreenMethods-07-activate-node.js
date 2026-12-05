@@ -53,6 +53,10 @@ export function createLibraryScreenMethods07() {
         this.controller.togglePicker(picker);
         return;
       }
+      if (action === "openEpisodeCalendar") {
+        await Router.navigate("episodeCalendar");
+        return;
+      }
       if (action === "openServerLibrary") {
         const connection = MediaServerRepository.connection(node.dataset.connectionId);
         const library = connection?.libraries.find((entry) => entry.id === node.dataset.libraryId && entry.selected);
