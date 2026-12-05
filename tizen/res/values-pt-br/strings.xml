@@ -3493,4 +3493,15 @@
     <string name="addon_tracking_consent_title">Addon de acompanhamento</string>
     <string name="addon_tracking_consent_body">O %1$s pode receber suas ações de reprodução (iniciar, pausar, parar e posição) e mudanças na biblioteca (adicionado, removido, assistido e não assistido). Esses dados saem do Starlit e são enviados ao fornecedor do addon.</string>
     <string name="addon_tracking_consent_checkbox">Concordo em compartilhar atividades de reprodução e da biblioteca com este addon</string>
+    <string name="calendar_title">Calendário de episódios</string>
+    <string name="calendar_back">Voltar</string>
+    <string name="calendar_previous_month">Mês anterior</string>
+    <string name="calendar_next_month">Próximo mês</string>
+    <string name="calendar_today">Hoje</string>
+    <string name="calendar_month">Mês</string>
+    <string name="calendar_agenda">Agenda</string>
+    <string name="calendar_empty">Nenhum episódio programado</string>
+    <string name="calendar_more">Mais episódios</string>
+    <string name="calendar_unavailable">Calendário indisponível</string>
+    <string name="calendar_partial">Não foi possível carregar algumas datas</string>
 </resources>

@@ -3476,4 +3476,15 @@ Klaida: Bandomoji simuliuojama klaida — tai nėra tikras gedimas. Šaltinis gr
     <string name="addon_tracking_consent_title">Stebėjimo priedas</string>
     <string name="addon_tracking_consent_body">%1$s gali gauti atkūrimo veiksmus (paleidimą, pristabdymą, sustabdymą ir poziciją) bei bibliotekos pakeitimus (pridėta, pašalinta, peržiūrėta ir neperžiūrėta). Šie duomenys išsiunčiami iš Starlit priedo teikėjui.</string>
     <string name="addon_tracking_consent_checkbox">Sutinku dalytis atkūrimo ir bibliotekos veikla su šiuo priedu.</string>
+    <string name="calendar_title">Serijų kalendorius</string>
+    <string name="calendar_back">Atgal</string>
+    <string name="calendar_previous_month">Ankstesnis mėnuo</string>
+    <string name="calendar_next_month">Kitas mėnuo</string>
+    <string name="calendar_today">Šiandien</string>
+    <string name="calendar_month">Mėnuo</string>
+    <string name="calendar_agenda">Tvarkaraštis</string>
+    <string name="calendar_empty">Nėra suplanuotų serijų</string>
+    <string name="calendar_more">Daugiau serijų</string>
+    <string name="calendar_unavailable">Kalendorius nepasiekiamas</string>
+    <string name="calendar_partial">Nepavyko įkelti kai kurių datų</string>
 </resources>

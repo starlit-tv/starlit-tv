@@ -3480,4 +3480,15 @@
     <string name="addon_tracking_consent_title">Tiện ích theo dõi</string>
     <string name="addon_tracking_consent_body">%1$s có thể nhận hoạt động phát (bắt đầu, tạm dừng, dừng và vị trí) cùng các thay đổi thư viện (thêm, xóa, đã xem, chưa xem). Thông tin này rời Starlit và được gửi đến nhà cung cấp tiện ích.</string>
     <string name="addon_tracking_consent_checkbox">Tôi đồng ý chia sẻ hoạt động phát và thư viện với tiện ích này</string>
+    <string name="calendar_title">Lịch tập phim</string>
+    <string name="calendar_back">Quay lại</string>
+    <string name="calendar_previous_month">Tháng trước</string>
+    <string name="calendar_next_month">Tháng sau</string>
+    <string name="calendar_today">Hôm nay</string>
+    <string name="calendar_month">Tháng</string>
+    <string name="calendar_agenda">Lịch trình</string>
+    <string name="calendar_empty">Không có tập phim nào được lên lịch</string>
+    <string name="calendar_more">Thêm tập phim</string>
+    <string name="calendar_unavailable">Lịch không khả dụng</string>
+    <string name="calendar_partial">Không thể tải một số lịch phát hành</string>
 </resources>

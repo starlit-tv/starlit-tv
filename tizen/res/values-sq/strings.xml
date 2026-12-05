@@ -3754,4 +3754,15 @@
     <string name="addon_tracking_consent_title">Shtesë gjurmimi</string>
     <string name="addon_tracking_consent_body">%1$s mund të marrë veprimet e riprodhimit (nisje, pauzë, ndalim dhe pozicion) dhe ndryshimet në bibliotekë (shtuar, hequr, parë dhe papara). Këto të dhëna dalin nga Starlit dhe i dërgohen ofruesit të shtesës.</string>
     <string name="addon_tracking_consent_checkbox">Pranoj të ndaj aktivitetin e riprodhimit dhe të bibliotekës me këtë shtesë.</string>
+    <string name="calendar_title">Kalendari i episodeve</string>
+    <string name="calendar_back">Kthehu</string>
+    <string name="calendar_previous_month">Muaji i mëparshëm</string>
+    <string name="calendar_next_month">Muaji tjetër</string>
+    <string name="calendar_today">Sot</string>
+    <string name="calendar_month">Muaji</string>
+    <string name="calendar_agenda">Programi</string>
+    <string name="calendar_empty">Nuk ka episode të planifikuara</string>
+    <string name="calendar_more">Më shumë episode</string>
+    <string name="calendar_unavailable">Kalendari nuk është i disponueshëm</string>
+    <string name="calendar_partial">Disa data nuk mund të ngarkoheshin</string>
 </resources>

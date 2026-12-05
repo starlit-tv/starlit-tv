@@ -1,3 +1,5 @@
+import { clearCalendarCache } from "../calendar/calendarCache.js";
+
 const PROFILE_SCOPED_VERSION = 1;
 const ACCOUNT_LOCAL_STORAGE_KEYS = new Set([
   "profiles",
@@ -101,6 +103,7 @@ export function clearAccountLocalData(
   storage = globalThis.localStorage,
   sessionStorage = globalThis.sessionStorage
 ) {
+  clearCalendarCache();
   if (!storage) {
     clearSessionAccountData(sessionStorage);
     return;

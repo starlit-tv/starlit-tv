@@ -3482,4 +3482,15 @@
     <string name="addon_tracking_consent_title">תוסף מעקב</string>
     <string name="addon_tracking_consent_body">%1$s יכול לקבל פעולות ניגון (הפעלה, השהיה, עצירה ומיקום) ושינויים בספרייה (הוספה, הסרה, נצפה, לא נצפה). המידע נשלח מחוץ ל-Starlit אל ספק התוסף.</string>
     <string name="addon_tracking_consent_checkbox">אני מסכים לשתף עם התוסף פעילות ניגון וספרייה</string>
+    <string name="calendar_title">לוח פרקים</string>
+    <string name="calendar_back">חזרה</string>
+    <string name="calendar_previous_month">החודש הקודם</string>
+    <string name="calendar_next_month">החודש הבא</string>
+    <string name="calendar_today">היום</string>
+    <string name="calendar_month">חודש</string>
+    <string name="calendar_agenda">סדר יום</string>
+    <string name="calendar_empty">אין פרקים מתוכננים</string>
+    <string name="calendar_more">פרקים נוספים</string>
+    <string name="calendar_unavailable">לוח השנה אינו זמין</string>
+    <string name="calendar_partial">לא ניתן היה לטעון חלק מהמועדים</string>
 </resources>

@@ -3474,4 +3474,15 @@
     <string name="addon_tracking_consent_title">Addon pelacakan</string>
     <string name="addon_tracking_consent_body">%1$s dapat menerima aktivitas pemutaran (putar, jeda, berhenti, dan posisi) serta perubahan pustaka (ditambahkan, dihapus, ditonton, belum ditonton). Informasi ini dikirim keluar dari Starlit ke penyedia addon.</string>
     <string name="addon_tracking_consent_checkbox">Saya setuju membagikan aktivitas pemutaran dan pustaka kepada addon ini</string>
+    <string name="calendar_title">Kalender episode</string>
+    <string name="calendar_back">Kembali</string>
+    <string name="calendar_previous_month">Bulan sebelumnya</string>
+    <string name="calendar_next_month">Bulan berikutnya</string>
+    <string name="calendar_today">Hari ini</string>
+    <string name="calendar_month">Bulan</string>
+    <string name="calendar_agenda">Agenda</string>
+    <string name="calendar_empty">Tidak ada episode terjadwal</string>
+    <string name="calendar_more">Episode lainnya</string>
+    <string name="calendar_unavailable">Kalender tidak tersedia</string>
+    <string name="calendar_partial">Beberapa jadwal tidak dapat dimuat</string>
 </resources>

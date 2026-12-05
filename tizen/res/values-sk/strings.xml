@@ -3480,4 +3480,15 @@
     <string name="addon_tracking_consent_title">Doplnok na sledovanie</string>
     <string name="addon_tracking_consent_body">%1$s môže prijímať údaje o prehrávaní (spustenie, pozastavenie, zastavenie a pozícia) a zmenách knižnice (pridané, odstránené, pozreté, nepozreté). Údaje sa odosielajú zo Starlit poskytovateľovi doplnku.</string>
     <string name="addon_tracking_consent_checkbox">Súhlasím so zdieľaním prehrávania a knižnice s týmto doplnkom</string>
+    <string name="calendar_title">Kalendár epizód</string>
+    <string name="calendar_back">Späť</string>
+    <string name="calendar_previous_month">Predchádzajúci mesiac</string>
+    <string name="calendar_next_month">Nasledujúci mesiac</string>
+    <string name="calendar_today">Dnes</string>
+    <string name="calendar_month">Mesiac</string>
+    <string name="calendar_agenda">Prehľad</string>
+    <string name="calendar_empty">Žiadne naplánované epizódy</string>
+    <string name="calendar_more">Ďalšie epizódy</string>
+    <string name="calendar_unavailable">Kalendár nie je dostupný</string>
+    <string name="calendar_partial">Niektoré termíny sa nepodarilo načítať</string>
 </resources>

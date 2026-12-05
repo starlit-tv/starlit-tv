@@ -3477,4 +3477,15 @@
     <string name="addon_tracking_consent_title">追踪扩展</string>
     <string name="addon_tracking_consent_body">%1$s 可以接收播放操作（开始、暂停、停止和进度）与媒体库更改（添加、移除、已观看、未观看）。这些信息将离开 Starlit 并发送给扩展提供者。</string>
     <string name="addon_tracking_consent_checkbox">我同意向此扩展分享播放和媒体库活动</string>
+    <string name="calendar_title">剧集日历</string>
+    <string name="calendar_back">返回</string>
+    <string name="calendar_previous_month">上个月</string>
+    <string name="calendar_next_month">下个月</string>
+    <string name="calendar_today">今天</string>
+    <string name="calendar_month">月历</string>
+    <string name="calendar_agenda">日程</string>
+    <string name="calendar_empty">暂无计划播出的剧集</string>
+    <string name="calendar_more">更多剧集</string>
+    <string name="calendar_unavailable">日历不可用</string>
+    <string name="calendar_partial">部分播出日期无法加载</string>
 </resources>

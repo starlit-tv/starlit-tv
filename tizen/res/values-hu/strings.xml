@@ -3473,4 +3473,15 @@
     <string name="addon_tracking_consent_title">Követési bővítmény</string>
     <string name="addon_tracking_consent_body">A(z) %1$s fogadhatja a lejátszási műveleteket (indítás, szünet, leállítás és pozíció), valamint a könyvtár változásait (hozzáadás, eltávolítás, megtekintett, nem látott). Az adatok elhagyják a Starlitot, és a bővítmény szolgáltatójához kerülnek.</string>
     <string name="addon_tracking_consent_checkbox">Hozzájárulok a lejátszási és könyvtári tevékenységeim megosztásához</string>
+    <string name="calendar_title">Epizódnaptár</string>
+    <string name="calendar_back">Vissza</string>
+    <string name="calendar_previous_month">Előző hónap</string>
+    <string name="calendar_next_month">Következő hónap</string>
+    <string name="calendar_today">Ma</string>
+    <string name="calendar_month">Hónap</string>
+    <string name="calendar_agenda">Ütemterv</string>
+    <string name="calendar_empty">Nincsenek ütemezett epizódok</string>
+    <string name="calendar_more">További epizódok</string>
+    <string name="calendar_unavailable">A naptár nem érhető el</string>
+    <string name="calendar_partial">Néhány időpontot nem sikerült betölteni</string>
 </resources>

@@ -3476,4 +3476,15 @@
     <string name="addon_tracking_consent_title">Дополнение для отслеживания</string>
     <string name="addon_tracking_consent_body">%1$s может получать сведения о воспроизведении (запуск, пауза, остановка и позиция) и изменениях библиотеки (добавлено, удалено, просмотрено, не просмотрено). Эти данные отправляются из Starlit поставщику дополнения.</string>
     <string name="addon_tracking_consent_checkbox">Согласен делиться воспроизведением и библиотекой с этим дополнением</string>
+    <string name="calendar_title">Календарь эпизодов</string>
+    <string name="calendar_back">Назад</string>
+    <string name="calendar_previous_month">Предыдущий месяц</string>
+    <string name="calendar_next_month">Следующий месяц</string>
+    <string name="calendar_today">Сегодня</string>
+    <string name="calendar_month">Месяц</string>
+    <string name="calendar_agenda">Расписание</string>
+    <string name="calendar_empty">Нет запланированных эпизодов</string>
+    <string name="calendar_more">Ещё эпизоды</string>
+    <string name="calendar_unavailable">Календарь недоступен</string>
+    <string name="calendar_partial">Не удалось загрузить некоторые даты</string>
 </resources>

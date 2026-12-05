@@ -3481,4 +3481,15 @@
     <string name="addon_tracking_consent_title">ট্র্যাকিং অ্যাডঅন</string>
     <string name="addon_tracking_consent_body">%1$s আপনার প্লেব্যাকের কাজ (চালানো, বিরতি, বন্ধ এবং অবস্থান) ও লাইব্রেরির পরিবর্তন (যোগ, অপসারণ, দেখা ও না-দেখা) পেতে পারে। এই তথ্য Starlit ছেড়ে অ্যাডঅন সরবরাহকারীর কাছে যায়।</string>
     <string name="addon_tracking_consent_checkbox">এই অ্যাডঅনের সঙ্গে প্লেব্যাক ও লাইব্রেরির কার্যকলাপ ভাগ করতে সম্মত</string>
+    <string name="calendar_title">পর্বের ক্যালেন্ডার</string>
+    <string name="calendar_back">ফিরে যান</string>
+    <string name="calendar_previous_month">আগের মাস</string>
+    <string name="calendar_next_month">পরের মাস</string>
+    <string name="calendar_today">আজ</string>
+    <string name="calendar_month">মাস</string>
+    <string name="calendar_agenda">সময়সূচি</string>
+    <string name="calendar_empty">কোনো নির্ধারিত পর্ব নেই</string>
+    <string name="calendar_more">আরও পর্ব</string>
+    <string name="calendar_unavailable">ক্যালেন্ডার উপলব্ধ নেই</string>
+    <string name="calendar_partial">কিছু সময়সূচি লোড করা যায়নি</string>
 </resources>

@@ -3489,4 +3489,15 @@ Utilizas esta función bajo tu entera responsabilidad. P2P se puede desactivar e
     <string name="addon_tracking_consent_title">Complemento de seguimiento</string>
     <string name="addon_tracking_consent_body">%1$s puede recibir tu actividad de reproducción (iniciar, pausar, detener y posición) y los cambios en tu biblioteca (añadido, eliminado, visto y no visto). Estos datos salen de Starlit y se envían al proveedor del complemento.</string>
     <string name="addon_tracking_consent_checkbox">Acepto compartir mi actividad de reproducción y biblioteca con este complemento</string>
+    <string name="calendar_title">Calendario de episodios</string>
+    <string name="calendar_back">Atrás</string>
+    <string name="calendar_previous_month">Mes anterior</string>
+    <string name="calendar_next_month">Mes siguiente</string>
+    <string name="calendar_today">Hoy</string>
+    <string name="calendar_month">Mes</string>
+    <string name="calendar_agenda">Agenda</string>
+    <string name="calendar_empty">No hay episodios programados</string>
+    <string name="calendar_more">Más episodios</string>
+    <string name="calendar_unavailable">Calendario no disponible</string>
+    <string name="calendar_partial">No se han podido cargar algunas fechas</string>
 </resources>

@@ -3474,4 +3474,15 @@
     <string name="addon_tracking_consent_title">Spårningstillägg</string>
     <string name="addon_tracking_consent_body">%1$s kan ta emot uppspelningar (start, paus, stopp och position) och biblioteksändringar (tillagd, borttagen, sedd, osedd). Uppgifterna skickas från Starlit till tilläggsleverantören.</string>
     <string name="addon_tracking_consent_checkbox">Jag godkänner att dela uppspelnings- och biblioteksaktivitet med tillägget</string>
+    <string name="calendar_title">Avsnittskalender</string>
+    <string name="calendar_back">Tillbaka</string>
+    <string name="calendar_previous_month">Föregående månad</string>
+    <string name="calendar_next_month">Nästa månad</string>
+    <string name="calendar_today">Idag</string>
+    <string name="calendar_month">Månad</string>
+    <string name="calendar_agenda">Översikt</string>
+    <string name="calendar_empty">Inga planerade avsnitt</string>
+    <string name="calendar_more">Fler avsnitt</string>
+    <string name="calendar_unavailable">Kalendern är inte tillgänglig</string>
+    <string name="calendar_partial">Vissa sändningsdatum kunde inte läsas in</string>
 </resources>

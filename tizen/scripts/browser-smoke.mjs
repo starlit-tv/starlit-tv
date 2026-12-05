@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import {build} from "esbuild";
 import {chromium} from "@playwright/test";
 import {verifyLocalAudioCapture} from "./test-local-audio-capture.mjs";
+import {calendarFixture,verifyEpisodeCalendar} from "./test-episode-calendar-browser.mjs";
 const root=fileURLToPath(new URL("..",import.meta.url));
 await mkdir(path.join(root,".cache"),{recursive:true});await mkdir(path.join(root,"test-results"),{recursive:true});
 await build({stdin:{contents:`import "./js/app.js";import {Router} from "./js/ui/navigation/router.js";import {ExperienceModeStore} from "./js/data/local/experienceModeStore.js";import {addonRepository} from "./js/data/repository/addonRepository.js";import {savedLibraryRepository} from "./js/data/repository/savedLibraryRepository.js";import {TizenStreamingServerResolver} from "./js/core/p2p/tizenStreamingServerResolver.js";import {showAppUpdatePrompt} from "./js/ui/components/appUpdatePrompt.js";ExperienceModeStore.set({mode:"ADVANCED",addonSetupSkipped:true});globalThis.__starlitSmoke={Router,addonRepository,savedLibraryRepository,TizenStreamingServerResolver,showAppUpdatePrompt};`,resolveDir:root},outfile:path.join(root,".cache/browser-smoke.js"),bundle:true,format:"iife",define:{__NUVIO_APP_VERSION__:'"0.1.0"'},target:"chrome63"});
@@ -25,9 +26,9 @@ const server=createServer(async(req,res)=>{try{
   return;
  }
  let payload;
- if(pathname==="/fixture/manifest.json")payload={id:"org.example.starlit.synthetic",version:"1.0.0",name:"Synthetic fixture",description:"Local generated test only",types:["movie"],resources:["catalog","meta","stream"],catalogs:[{id:"fixture",type:"movie",name:"Signal checks",extra:[{name:"search",isRequired:false}]}]};
+ if(pathname==="/fixture/manifest.json")payload={id:"org.example.starlit.synthetic",version:"1.0.0",name:"Synthetic fixture",description:"Local generated test only",types:["movie","series"],resources:["catalog","meta","stream"],catalogs:[{id:"fixture",type:"movie",name:"Signal checks",extra:[{name:"search",isRequired:false}]}]};
  if(pathname.startsWith("/fixture/catalog/"))payload={metas:[item()]};
- if(pathname.startsWith("/fixture/meta/"))payload={meta:item()};
+ if(pathname.startsWith("/fixture/meta/"))payload={meta:pathname.includes("synthetic-calendar-series")?calendarFixture():item()};
  if(pathname.startsWith("/fixture/stream/"))payload={streams:[{name:"Direct 1080p",title:"Synthetic MP4 • 1080p • generated signal",url:origin+"/media/synthetic-direct.mp4",behaviorHints:{videoSize:540000}},{name:"Torrent 720p",title:"Synthetic unavailable source • seeds: 0",infoHash:"a".repeat(40),fileIdx:1}]};
  if(payload){res.setHeader("Content-Type","application/json");res.end(JSON.stringify(payload));return;}
  const base=pathname.startsWith("/media/")?path.join(root,"tests/fixtures"):path.join(root,"dist");
@@ -71,6 +72,7 @@ try{
   await page.keyboard.press("ArrowDown");await page.keyboard.press("ArrowRight");
   await page.evaluate(()=>window.__starlitSmoke.Router.navigate("search"));await capture("search");
   await page.evaluate(async()=>{await window.__starlitSmoke.savedLibraryRepository.save({contentId:"synthetic-1",contentType:"movie",title:"Signal test"});await window.__starlitSmoke.Router.navigate("library");});await capture("library");
+  await verifyEpisodeCalendar(page,capture);
   await page.evaluate(()=>window.__starlitSmoke.Router.navigate("detail",{itemId:"synthetic-1",itemType:"movie"}));await page.waitForFunction(()=>document.querySelector("#detail")?.textContent.includes("Signal test"));await capture("details");
   assert(await page.locator("#detail .focused").count()>0);await page.keyboard.press("ArrowRight");await page.keyboard.press("ArrowLeft");await page.keyboard.press("Enter");await page.waitForTimeout(600);await capture("details-play-action");
   await page.evaluate(()=>window.__starlitSmoke.Router.navigate("stream",{itemId:"synthetic-1",itemType:"movie",videoId:"synthetic-1",itemTitle:"Signal test"}));await page.waitForFunction(()=>document.querySelector("#stream")?.textContent.includes("1080p"));await capture("sources");assert((await page.locator("#stream").innerText()).includes("Signal test"));

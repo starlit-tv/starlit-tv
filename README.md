@@ -3,6 +3,9 @@
 Standalone Starlit clients for Samsung Tizen and LG webOS, including the
 cross-platform TV installer and phone-setup service.
 
+Open the episode calendar from Library to browse dated episodes of saved and
+recently watched series in month or agenda view.
+
 - [Developer releases](https://github.com/starlit-tv/starlit-tv/releases)
 - [Samsung Tizen build and installation](tizen/docs/INSTALL.md)
 - [LG webOS build and installation](tizen/docs/WEBOS.md)

@@ -3482,4 +3482,15 @@ Du bruker denne funksjonen helt på eget ansvar. P2P kan deaktiveres når som he
     <string name="addon_tracking_consent_title">Sporingstillegg</string>
     <string name="addon_tracking_consent_body">%1$s kan motta avspillingshandlinger (start, pause, stopp og posisjon) og biblioteksendringer (lagt til, fjernet, sett, ikke sett). Informasjonen sendes ut av Starlit til tilleggstilbyderen.</string>
     <string name="addon_tracking_consent_checkbox">Jeg samtykker til å dele avspillings- og bibliotekaktivitet med dette tillegget</string>
+    <string name="calendar_title">Episodekalender</string>
+    <string name="calendar_back">Tilbake</string>
+    <string name="calendar_previous_month">Forrige måned</string>
+    <string name="calendar_next_month">Neste måned</string>
+    <string name="calendar_today">I dag</string>
+    <string name="calendar_month">Måned</string>
+    <string name="calendar_agenda">Oversikt</string>
+    <string name="calendar_empty">Ingen planlagte episoder</string>
+    <string name="calendar_more">Flere episoder</string>
+    <string name="calendar_unavailable">Kalenderen er ikke tilgjengelig</string>
+    <string name="calendar_partial">Noen sendetider kunne ikke lastes inn</string>
 </resources>

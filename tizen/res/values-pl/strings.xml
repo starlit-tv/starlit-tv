@@ -3482,4 +3482,15 @@
     <string name="addon_tracking_consent_title">Dodatek śledzący</string>
     <string name="addon_tracking_consent_body">%1$s może otrzymywać informacje o odtwarzaniu (start, pauza, zatrzymanie i pozycja) oraz zmianach biblioteki (dodane, usunięte, obejrzane, nieobejrzane). Dane opuszczają Starlit i trafiają do dostawcy dodatku.</string>
     <string name="addon_tracking_consent_checkbox">Zgadzam się udostępniać aktywność odtwarzania i biblioteki temu dodatkowi</string>
+    <string name="calendar_title">Kalendarz odcinków</string>
+    <string name="calendar_back">Wstecz</string>
+    <string name="calendar_previous_month">Poprzedni miesiąc</string>
+    <string name="calendar_next_month">Następny miesiąc</string>
+    <string name="calendar_today">Dzisiaj</string>
+    <string name="calendar_month">Miesiąc</string>
+    <string name="calendar_agenda">Harmonogram</string>
+    <string name="calendar_empty">Brak zaplanowanych odcinków</string>
+    <string name="calendar_more">Więcej odcinków</string>
+    <string name="calendar_unavailable">Kalendarz niedostępny</string>
+    <string name="calendar_partial">Nie udało się wczytać niektórych terminów</string>
 </resources>

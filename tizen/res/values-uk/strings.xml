@@ -3476,4 +3476,15 @@
     <string name="addon_tracking_consent_title">Додаток відстеження</string>
     <string name="addon_tracking_consent_body">%1$s може отримувати дані про відтворення (запуск, пауза, зупинка та позиція) і зміни бібліотеки (додано, видалено, переглянуто, не переглянуто). Інформація надсилається зі Starlit постачальнику додатка.</string>
     <string name="addon_tracking_consent_checkbox">Погоджуюся ділитися відтворенням і бібліотекою з цим додатком</string>
+    <string name="calendar_title">Календар епізодів</string>
+    <string name="calendar_back">Назад</string>
+    <string name="calendar_previous_month">Попередній місяць</string>
+    <string name="calendar_next_month">Наступний місяць</string>
+    <string name="calendar_today">Сьогодні</string>
+    <string name="calendar_month">Місяць</string>
+    <string name="calendar_agenda">Розклад</string>
+    <string name="calendar_empty">Немає запланованих епізодів</string>
+    <string name="calendar_more">Більше епізодів</string>
+    <string name="calendar_unavailable">Календар недоступний</string>
+    <string name="calendar_partial">Не вдалося завантажити деякі дати</string>
 </resources>

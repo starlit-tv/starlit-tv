@@ -1,0 +1,116 @@
+/* Episode calendar: TV-sized controls, no artwork requests or CSS Grid. */
+.calendar-shell {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 48px var(--tv-keyline-full, 72px);
+  display: flex;
+  flex-direction: column;
+  background: var(--tv-bg, var(--bg-color));
+  color: var(--tv-text, var(--text-color));
+}
+
+.calendar-header, .calendar-toolbar, .calendar-month-nav, .calendar-mode-switch,
+.calendar-content, .calendar-week, .calendar-episode {
+  display: flex;
+  align-items: center;
+}
+
+.calendar-header { justify-content: space-between; margin-bottom: 24px; }
+.calendar-header h1 { font-size: 52px; line-height: 1.15; font-weight: 800; margin: 0; }
+.calendar-status { color: var(--tv-text-3, var(--text-secondary)); font-size: 23px; text-align: end; }
+.calendar-toolbar { flex: 0 0 auto; justify-content: space-between; margin-bottom: 30px; }
+.calendar-month-nav { flex: 1; justify-content: center; min-width: 0; margin: 0 18px; }
+.calendar-month-label { min-width: 0; width: 300px; margin: 0 12px; text-align: center; font-size: 30px; line-height: 1.3; }
+.calendar-mode-switch { margin-left: 12px; }
+.calendar-mode-switch > * + * { margin-left: 8px; }
+
+.calendar-button, .calendar-day, .calendar-episode {
+  border: 0;
+  font: inherit;
+  color: inherit;
+  background: var(--tv-surface, var(--card-bg));
+  border-radius: var(--tv-radius-md, 16px);
+  cursor: pointer;
+}
+
+.calendar-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60px;
+  padding: 10px 19px;
+  font-size: 23px;
+  font-weight: 650;
+  text-align: center;
+}
+
+.calendar-button .material-icons { margin-right: 8px; }
+.calendar-button .calendar-icon-only { margin: 0; font-size: 32px; }
+.calendar-button:disabled { opacity: 0.4; }
+.calendar-button.selected, .calendar-day.selected {
+  box-shadow: inset 0 0 0 3px var(--tv-text, var(--text-color));
+  background: var(--tv-surface-3, var(--card-bg));
+}
+.calendar-button.focused, .calendar-day.focused, .calendar-episode.focused {
+  background: var(--tv-text, var(--focus-bg));
+  color: var(--tv-on-selected, var(--secondary-color));
+  box-shadow: inset 0 0 0 3px var(--tv-text, var(--focus-color));
+  outline: none;
+}
+
+.calendar-content { flex: 1; min-height: 0; align-items: stretch; }
+.calendar-grid { flex: 0 0 49%; min-width: 0; padding-right: 32px; box-sizing: border-box; }
+.calendar-week { justify-content: space-between; margin-bottom: 8px; }
+.calendar-week > * { box-sizing: border-box; width: 13.4%; }
+.calendar-weekday { font-size: 24px; text-align: center; color: var(--tv-text-3, var(--text-secondary)); }
+.calendar-week-labels { margin-bottom: 12px; }
+
+.calendar-day {
+  position: relative;
+  height: 76px;
+  padding: 10px;
+  text-align: start;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-direction: column;
+}
+.calendar-day-number { font-size: 27px; font-weight: 650; line-height: 1.1; }
+.calendar-day-count { font-size: 22px; font-weight: 750; align-self: flex-end; line-height: 1; }
+.calendar-day.calendar-today .calendar-day-number { text-decoration: underline; }
+.calendar-day.calendar-blank { background: transparent; }
+
+.calendar-list-panel {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--tv-hairline, rgba(255,255,255,0.12));
+  padding-left: 32px;
+}
+
+.calendar-agenda-only .calendar-list-panel { border: 0; padding: 0; }
+.calendar-list-title { font-size: 32px; line-height: 1.2; margin: 0 0 20px; font-weight: 750; }
+.calendar-list-scroll { overflow: auto; flex: 1; min-height: 0; padding: 4px 8px 20px 4px; }
+.calendar-agenda-day { font-size: 25px; margin: 24px 0 12px; color: var(--tv-text-2, var(--text-secondary)); }
+.calendar-episode {
+  width: 100%;
+  min-height: 100px;
+  margin-bottom: 12px;
+  padding: 16px 20px;
+  text-align: start;
+  justify-content: space-between;
+  box-sizing: border-box;
+}
+
+.calendar-episode-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.calendar-episode-copy strong { font-size: 28px; line-height: 1.25; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.calendar-episode-detail { font-size: 23px; line-height: 1.3; margin-top: 6px; opacity: .8; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.calendar-episode-time { font-size: 24px; margin: 0 14px; white-space: nowrap; }
+.calendar-episode .material-icons { font-size: 30px; }
+.calendar-empty { font-size: 27px; color: var(--tv-text-3, var(--text-secondary)); line-height: 1.5; }
+[dir="rtl"] .calendar-grid { padding-right: 0; padding-left: 32px; }
+[dir="rtl"] .calendar-list-panel { border-left: 0; border-right: 1px solid var(--tv-hairline); padding-left: 0; padding-right: 32px; }
+[dir="rtl"] .calendar-agenda-only .calendar-list-panel { border: 0; padding: 0; }
