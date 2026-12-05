@@ -43,7 +43,7 @@ test("webOS packaging tools are locked for clean installs", async () => {
   }
   const installer = JSON.parse(await readFile(new URL("../../tv-installer/package.json", import.meta.url), "utf8"));
   const installerLock = JSON.parse(await readFile(new URL("../../tv-installer/package-lock.json", import.meta.url), "utf8"));
-  const localCli = "file:.generated/webos-cli-3.2.6-starlit.1.tgz";
+  const localCli = "file:.generated/webos-cli-3.2.6-starlit.2.tgz";
   assert.equal(installer.dependencies["@webos-tools/cli"], localCli);
   assert.equal(installerLock.packages[""].dependencies["@webos-tools/cli"], localCli);
   const cliLock = installerLock.packages["node_modules/@webos-tools/cli"];

@@ -6,7 +6,7 @@ const controls = ["btn-discover", "btn-pair", "btn-install", "btn-browse", "btn-
 const platforms = {
   webos: {
     name: "LG webOS", brand: "LG", extension: ".ipk", packageText: "LG IPK",
-    button: "Pair with LG TV", connectTitle: "Pair with your TV", connected: "LG TV paired",
+    button: "Pair or check LG TV", connectTitle: "Pair with your TV", connected: "LG TV paired",
     localDetail: "An IPK you built or downloaded",
     note: "LG installation uses the official webOS developer tools. Uninstall always asks first.",
     copy: "Installing a newer version updates the existing Starlit app in place."
@@ -20,13 +20,13 @@ const platforms = {
   }
 };
 const busyTitles = {
-  pair: platform => platform === "webos" ? "Pairing with your LG TV" : "Checking your Samsung TV",
+  pair: platform => platform === "webos" ? "Checking your LG TV connection" : "Checking your Samsung TV",
   install: () => "Installing Starlit",
   launch: () => "Launching Starlit",
   uninstall: () => "Uninstalling Starlit"
 };
 const failTitles = {
-  pair: platform => platform === "webos" ? "Pairing failed" : "TV check failed",
+  pair: platform => platform === "webos" ? "LG connection failed" : "TV check failed",
   install: () => "Install failed",
   launch: () => "Launch failed",
   uninstall: () => "Uninstall failed"
@@ -296,8 +296,10 @@ async function perform(action) {
     setSamsungAuthAvailable(false);
     if (action === "pair") {
       $("tv-passphrase").value = "";
-      addLog(platform === "webos" ? "LG pairing key saved." :
-        "Samsung TV checked. Installation can now prepare its signing certificate.", "success");
+      const message = platform === "webos"
+        ? (response.result?.connectionVerified ? "Saved LG developer connection verified." : "LG pairing key saved.")
+        : "Samsung TV checked. Installation can now prepare its signing certificate.";
+      addLog(message, "success");
       showIdleStage();
       $("step-install").scrollIntoView({
         behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest"
