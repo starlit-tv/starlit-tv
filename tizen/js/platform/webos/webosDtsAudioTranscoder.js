@@ -65,8 +65,11 @@ async function reload(controller, state, url) {
   const video = controller.video;
   const position = Math.max(
     0,
-    video.readyState > 0 ? Number(video.currentTime) || 0 : state.lastPosition || 0
+    controller.getWebOsExactSeekTargetSeconds?.() ?? state.restorePosition ??
+      (video.readyState > 0 ? Number(video.currentTime) || 0 : state.lastPosition || 0)
   );
+  state.restorePosition = null;
+  controller.cancelWebOsExactSeek?.({ pause: true });
   state.lastPosition = position;
   state.reloadPresentation = {
     position,
@@ -91,15 +94,27 @@ async function reload(controller, state, url) {
     const loaded = () => {
       if (!active(controller, state)) return failed();
       cleanup();
+      // Native Matroska seeking can settle at an earlier Cue. Let the existing
+      // exact-seek operation decode silently to the requested position.
+      let exact = false;
       try {
-        if (position > 0) video.currentTime = position;
+        if (position > 0) {
+          video.muted = state.originalMuted;
+          exact = Boolean(controller.seekWebOsExactly?.(position, { paused: !state.resumePlayback }));
+          if (!exact) {
+            video.muted = true;
+            video.currentTime = position;
+          }
+        }
       } catch (_) {}
       state.preparing = false;
-      if (state.resumePlayback) {
-        if (controller.startupAudioGateActive) video.play()?.catch(() => {});
-        else controller.resume();
-      } else video.pause();
-      video.muted = state.originalMuted;
+      if (!exact) {
+        if (state.resumePlayback) {
+          if (controller.startupAudioGateActive) video.play()?.catch(() => {});
+          else controller.resume();
+        } else video.pause();
+        video.muted = state.originalMuted;
+      }
       controller.emitVideoEvent("webosaudioconversionchanged", {});
       resolve();
     };
@@ -145,7 +160,7 @@ function select(controller, state) {
         } catch (_) {}
       });
       state.preparing = false;
-      if (state.resumePlayback && !controller.startupAudioGateActive && controller.video.paused)
+      if (state.resumePlayback && !controller.startupAudioGateActive && controller.video.paused && !controller.isWebOsExactSeekInFlight?.())
         controller.resume();
       controller.emitVideoEvent("webosaudioconversionchanged", {});
     }
@@ -188,8 +203,10 @@ function poll(controller, state) {
     busy = true;
     try {
       const video = controller.video;
-      if (!state.cancelReload) state.originalMuted = video.muted;
-      if (video.readyState > 0) state.lastPosition = Math.max(0, Number(video.currentTime) || 0);
+      if (!state.cancelReload && !controller.isWebOsExactSeekInFlight?.()) {
+        state.originalMuted = video.muted;
+        if (video.readyState > 0) state.lastPosition = Math.max(0, Number(video.currentTime) || 0);
+      }
       const response = await fetch(
         `${state.base}${state.path}/control?time=${Math.max(0, Number(video.currentTime) || 0)}`,
         { signal: state.abort.signal }
@@ -283,7 +300,16 @@ export function createWebOsDtsAudioMethods() {
       const previous = this.webOsDtsAudioState;
       const originalUrl = previous?.originalUrl || this.currentPlaybackUrl;
       const needsRestore = Boolean(previous?.id);
-      const originalMuted = previous?.cancelReload ? previous.originalMuted : this.video.muted;
+      const restorePosition = this.getWebOsExactSeekTargetSeconds?.() ?? null;
+      const wasPaused = restorePosition != null ? !this.isPlaying : this.video.paused;
+      const key = `${originalUrl}|${track.sourceTrackId || targetIndex}`;
+      const willReload = needsRestore || (attempt && !this.webOsDtsAudioFailures?.has(key));
+      const resumePlayback = resumeAfterSwitch || this.isPlaying || this.startupAudioGateActive;
+      const savedMute = previous?.cancelReload ? previous.originalMuted
+        : this.getWebOsExactSeekMuted?.() ?? (restorePosition != null ? previous?.originalMuted : undefined);
+      if (willReload) this.cancelWebOsExactSeek?.({ pause: true });
+      const originalMuted = savedMute ?? this.video.muted;
+      const lastPosition = restorePosition ?? this.video.currentTime;
       this.stopWebOsDtsAudioTranscode();
       const state = {
         originalUrl,
@@ -291,21 +317,18 @@ export function createWebOsDtsAudioMethods() {
         selectedIndex,
         kind,
         originalMuted,
-        lastPosition: this.video.currentTime,
+        lastPosition,
+        restorePosition: willReload ? restorePosition : null,
         cancelled: false,
         fallingBack: false,
-        controlPaused: Boolean(this.video.paused),
-        resumePlayback: resumeAfterSwitch || this.isPlaying || this.startupAudioGateActive,
-        preparing: Boolean(
-          needsRestore ||
-          (attempt &&
-            !this.webOsDtsAudioFailures.has(`${originalUrl}|${track.sourceTrackId || targetIndex}`))
-        ),
+        controlPaused: Boolean(wasPaused),
+        resumePlayback,
+        preparing: willReload,
         abort: new AbortController(),
-        key: `${originalUrl}|${track.sourceTrackId || targetIndex}`
+        key
       };
       this.webOsDtsAudioState = state;
-      if (resumeAfterSwitch && state.preparing) this.video.pause();
+      if ((resumeAfterSwitch || this.startupAudioGateActive) && state.preparing) this.video.pause();
       this.emitVideoEvent("webosaudioconversionchanged", {});
       this.emitVideoEvent("webosaudiotrackselectionchanged", {
         status: "pending",
@@ -350,7 +373,7 @@ export function createWebOsDtsAudioMethods() {
           state.onVideoError = (event) => {
             if (active(this, state) && this.video.currentSrc.includes(state.path)) {
               event.stopImmediatePropagation();
-              if (!state.cancelReload) state.originalMuted = this.video.muted;
+              if (!state.cancelReload && !this.isWebOsExactSeekInFlight?.()) state.originalMuted = this.video.muted;
               void fallback(this, state);
             }
           };

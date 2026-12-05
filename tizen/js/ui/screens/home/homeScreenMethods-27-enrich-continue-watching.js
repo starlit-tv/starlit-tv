@@ -134,7 +134,7 @@ export function createHomeScreenMethods27() {
         this.buildNextUpItems({
           allProgress: options?.allProgress || [],
           inProgressItems: items || [],
-          nextUpProgressCandidates: options?.nextUpProgressCandidates || [],
+          nextUpProgressCandidates: options?.nextUpProgressCandidates,
           watchedItems: options?.watchedItems || []
         })
       ]);

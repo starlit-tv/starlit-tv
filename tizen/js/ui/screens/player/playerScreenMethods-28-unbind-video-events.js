@@ -1,6 +1,7 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 import { PartyRepository } from "../../../core/party/partyRepository.js";
+import { clearHdrStartupCurtain } from "./playerHdrStartupCurtain.js";
 // One icon family with the desktop and phone players (24 px grid, 1.8 px round strokes).
 const PLAYER_ICONS = {
   play: "assets/icons/ic_player_v2_play.svg",
@@ -22,6 +23,7 @@ export function createPlayerScreenMethods28() {
   const { PlayerController, Environment, t, clamp, escapeHtml } = internals;
   return {
     unbindVideoEvents() {
+      clearHdrStartupCurtain(this);
       this.videoListeners.forEach(({ target, eventName, handler }) => {
         target?.removeEventListener?.(eventName, handler);
       });

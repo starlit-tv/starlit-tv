@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerController.js";
+import { cancelAvPlayHdrStart } from "./avplayHdrStart.js";
 export function createPlayerControllerMethods19() {
   const {
     CloudLibraryPlaybackProgressStore,
@@ -9,6 +10,7 @@ export function createPlayerControllerMethods19() {
   } = internals;
   return {
     pause() {
+      cancelAvPlayHdrStart(this);
       if (!this.video) return;
       if (this.webOsDtsAudioState) {
         this.webOsDtsAudioState.resumePlayback = false;
@@ -38,6 +40,7 @@ export function createPlayerControllerMethods19() {
       this.syncWebOsPlaybackKeepAwake();
     },
     resume() {
+      cancelAvPlayHdrStart(this);
       if (!this.video) return;
       if (this.webOsDtsAudioState) {
         this.webOsDtsAudioState.resumePlayback = true;

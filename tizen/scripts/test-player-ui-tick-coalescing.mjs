@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import vm from "node:vm";
+import { takePlayerMetadataTick } from "../js/ui/screens/player/playerUiTickCadence.js";
 // The player UI tick is driven by native timeupdate (~4 Hz), the AVPlay time
 // callback plus its 1 s poll, progress events and the 1 s heartbeat. These
 // tests pin the coalescing contract of requestUiTick(): one tick per interval,
@@ -21,6 +22,8 @@ async function loadTickMethods(clock) {
       t: (key, params, fallback) => fallback
     },
     syncHtmlSubtitleClearance: () => {},
+    takePlayerMetadataTick,
+    syncPlayerPlaybackBadges: (screen) => { screen.metadataCalls += 1; },
     performance: { now: () => clock.now },
     setTimeout: (callback, delay) => {
       const timer = { callback, at: clock.now + Number(delay || 0), cleared: false };
@@ -60,9 +63,9 @@ function createScreen(methods) {
     isExternalFrameMode: () => true
   };
   const realUpdate = screen.updateUiTick;
-  screen.updateUiTick = function updateUiTick() {
+  screen.updateUiTick = function updateUiTick(options) {
     this.ticks += 1;
-    return realUpdate.call(this);
+    return realUpdate.call(this, options);
   };
   return screen;
 }
@@ -142,4 +145,83 @@ test("cancelPendingUiTick() drops the trailing timer on cleanup", async () => {
   assert.equal(screen.uiTickPendingTimer, null);
   advance(1_000);
   assert.equal(screen.ticks, 1);
+});
+
+function createPlaybackScreen(methods) {
+  const screen = createScreen(methods);
+  Object.assign(screen, {
+    isExternalFrameMode: () => false,
+    isLivePlayback: () => false,
+    liveWatchClock: { update: () => 0 },
+    metadataCalls: 0, prefetchCalls: 0, loadingCalls: 0,
+    positionCalls: 0, skipCalls: 0, autoplayCalls: 0, subtitleCalls: 0,
+    ensureNextEpisodeStreamsPrefetch() { this.prefetchCalls += 1; },
+    refreshLoadingOverlayProgress() { this.loadingCalls += 1; },
+    getPlaybackCurrentSeconds: () => 5,
+    getPlaybackDisplayCurrentSeconds: () => 5,
+    getPlaybackDisplayDurationSeconds: () => 100,
+    renderProgressPosition() { this.positionCalls += 1; },
+    refreshSkipIntervalsForPlayback() { this.skipCalls += 1; },
+    renderBitmapSubtitleAtCurrentTime() { this.subtitleCalls += 1; },
+    maybeAutoplayNextEpisode() { this.autoplayCalls += 1; },
+    shouldShowNextEpisodeCard() {},
+    updateActiveSkipInterval() {},
+    updateSkipIntroCountdown() {},
+    evaluatePostPlayRecommendation() {},
+    syncSkipIntroButtonProgress() {},
+    renderSkipIntroButton() {},
+    syncPlayerOverlayLayoutState() {},
+    syncPauseOverlayState() {},
+    renderNextEpisodeCard() {}
+  });
+  return screen;
+}
+
+test("steady playback runs metadata once per second, but keeps timing work at 4 Hz", async () => {
+  const clock = { now: 10000 };
+  const { methods } = await loadTickMethods(clock);
+  const screen = createPlaybackScreen(methods);
+  for (let index = 0; index < 40; index++) {
+    clock.now = 10000 + index * 250;
+    screen.requestUiTick();
+  }
+  assert.equal(screen.metadataCalls, 10);
+  assert.equal(screen.prefetchCalls, 10);
+  assert.equal(screen.loadingCalls, 10);
+  assert.equal(screen.positionCalls, 40);
+  assert.equal(screen.skipCalls, 40);
+  assert.equal(screen.subtitleCalls, 40);
+  assert.equal(screen.autoplayCalls, 40);
+});
+
+test("source, track and control changes refresh metadata immediately; explicit ticks are not throttled", async () => {
+  const clock = { now: 10000 };
+  const { methods } = await loadTickMethods(clock);
+  const screen = createPlaybackScreen(methods);
+  screen.requestUiTick();
+  clock.now += 250;
+  screen.controlsVisible = true;
+  screen.requestUiTick();
+  clock.now += 250;
+  screen.selectedAudioTrackIndex = 1;
+  screen.requestUiTick();
+  clock.now += 250;
+  screen.currentStreamIndex = 2;
+  screen.requestUiTick();
+  clock.now += 20;
+  screen.updateUiTick();
+  assert.equal(screen.metadataCalls, 5);
+  assert.equal(screen.positionCalls, 5);
+});
+
+test("metadata cadence is isolated by screen, survives zero timestamps and resets on clock rollback", () => {
+  const controller = {};
+  const a = {}, b = {};
+  assert.equal(takePlayerMetadataTick(a, controller, 0), true);
+  assert.equal(takePlayerMetadataTick(a, controller, 250), false);
+  assert.equal(takePlayerMetadataTick(b, controller, 250), true);
+  assert.equal(takePlayerMetadataTick(a, controller, 1000), true);
+  assert.equal(takePlayerMetadataTick(a, controller, 5), true);
+  controller.playRequestToken = 2;
+  assert.equal(takePlayerMetadataTick(a, controller, 10), true);
 });

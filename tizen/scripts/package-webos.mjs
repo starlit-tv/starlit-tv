@@ -10,6 +10,7 @@ import { pruneCssFileForPlatform } from "./pruneCssForPlatform.mjs";
 import { fetchPinnedWebOsServices } from "./fetch-webos-services.mjs";
 import { prepareWebOsArtwork } from "./create-webos-artwork.mjs";
 import { adaptWebOsEmbeddedSubtitleParser } from "./webosEmbeddedSubtitleCompatibility.mjs";
+import { adaptWebOsAudioClock } from "./webosAudioClockCompatibility.mjs";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 const distDir = path.join(rootDir, "dist");
@@ -224,9 +225,20 @@ async function stageApp() {
 const starlitWebOsServiceIdentity = {
   name: "starlit-webos-identity",
   setup(builder) {
+    builder.onResolve({ filter: /^\.\/audioTranscodeClock$/ }, (args) => {
+      if (args.importer === path.join(webOsServiceSourceDir, "src", "audioTranscode.js")) {
+        return { path: path.join(rootDir, "services", "webos", "compat", "audioTranscodeClock.cjs") };
+      }
+    });
     builder.onLoad({ filter: /\.[cm]?js$/ }, async ({ path: sourcePath }) => {
       if (!sourcePath.startsWith(upstreamRootDir + path.sep)) return undefined;
-      let contents = (await readFile(sourcePath, "utf8")).replaceAll("space.nuvio.webos", appId);
+      let contents = await readFile(sourcePath, "utf8");
+      const filename = path.basename(sourcePath);
+      if (sourcePath === path.join(webOsServiceSourceDir, "src", filename) &&
+          ["audioTranscode.js", "audioTranscodeMatroska.js"].includes(filename)) {
+        contents = adaptWebOsAudioClock(contents, filename);
+      }
+      contents = contents.replaceAll("space.nuvio.webos", appId);
       if (sourcePath === path.join(webOsServiceSourceDir, "src", "bitmapSubtitles.js")) {
         contents = adaptWebOsEmbeddedSubtitleParser(contents);
       }

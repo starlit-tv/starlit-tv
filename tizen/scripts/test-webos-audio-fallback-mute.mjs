@@ -107,6 +107,53 @@ for (const { gated, muted, releaseDuringReload } of [
     controller.stopWebOsDtsAudioTranscode();
   });
 }
+for (const paused of [false, true]) {
+  test(`exact seek intent survives audio reload (paused: ${paused})`, async () => {
+    let target = 42;
+    const seeks = [];
+    const video = Object.assign(new EventTarget(), {
+      muted: true,
+      readyState: 4,
+      currentTime: 10,
+      duration: 100,
+      paused,
+      play: () => Promise.resolve(),
+      pause() { this.paused = true; }
+    });
+    const controller = {
+      ...createWebOsDtsAudioMethods(),
+      video,
+      isPlaying: !paused,
+      isUsingNativePlayback: () => true,
+      currentPlaybackUrl: "http://example.test/original.mkv",
+      webOsDtsAudioState: { id: "old-conversion", originalMuted: false },
+      getWebOsExactSeekTargetSeconds: () => target,
+      getWebOsExactSeekMuted: () => false,
+      cancelWebOsExactSeek() {
+        target = null;
+        this.isPlaying = false;
+        video.pause();
+      },
+      seekWebOsExactly(position, options) {
+        seeks.push({ position, ...options, muted: video.muted });
+        return true;
+      },
+      emitVideoEvent() {},
+      resetNativeMediaState() {},
+      applyNativeSource() {
+        queueMicrotask(() => video.dispatchEvent(new Event("loadedmetadata")));
+      },
+      requestConfirmedWebOsAudioTrackSelection: () => true
+    };
+    try {
+      assert.equal(controller.setWebOsAudioTrackWithDtsConversion({}, 0, 0), true);
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.deepEqual(seeks, [{ position: 42, paused, muted: false }]);
+    } finally {
+      controller.stopWebOsDtsAudioTranscode();
+    }
+  });
+}
 const { createPlayerScreenMethods31 } =
   await import("../js/ui/screens/player/playerScreenMethods-31-seek-playback-seconds.js");
 for (const withOverlay of [true, false]) {
