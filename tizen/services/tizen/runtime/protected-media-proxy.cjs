@@ -1,6 +1,7 @@
 "use strict";
 var http = require("http"), https = require("https"), crypto = require("crypto"), url = require("url");
 var network = require("./proxy-network.cjs");
+var verifiedHttpsOptions = require("./legacy-tls-options.cjs").verifiedHttpsOptions;
 var portable = /^(accept|accept-language|range|if-range|user-agent)$/i;
 var forbidden = /^(host|connection|content-length|transfer-encoding|proxy-authorization|x-starlit-token)$/i;
 function constantEqual(a,b) { var x = new Buffer(String(a || "")), y = new Buffer(String(b || "")); if(x.length !== y.length)return false;var diff=0;for(var i=0;i<x.length;i++)diff |= x[i]^y[i];return diff===0; }
@@ -23,7 +24,7 @@ function rewriteDash(text, base, ticket) {
 }
 module.exports=function createProtectedMediaProxy(options) {
   var sessions=Object.create(null), count=0, port=options.port || 2710;
-  var agents={"http:":new http.Agent({lookup:network.safeLookup}),"https:":new https.Agent({lookup:network.safeLookup,rejectUnauthorized:true})};
+  var agents={"http:":new http.Agent({lookup:network.safeLookup}),"https:":new https.Agent(verifiedHttpsOptions({lookup:network.safeLookup}))};
   function expire(){var now=Date.now();Object.keys(sessions).forEach(function(key){if(sessions[key].expires<now){delete sessions[key];count--;}});}
   function ticket(source,headers,credentialOrigin,base) {
     network.origin(source);expire();if(count>=1024)throw new Error("Media session limit reached");

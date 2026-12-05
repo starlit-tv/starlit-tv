@@ -18,6 +18,9 @@ globalThis.setTimeout = (fn, ms) => {
 };
 globalThis.clearTimeout = () => {};
 const { PlayerController } = await import("../js/core/player/playerController.js");
+const { Platform } = await import("../js/platform/index.js");
+Platform.isTizen = () => true;
+Platform.isWebOS = () => false;
 function createFakeAvPlay() {
   const avplay = {
     state: "PLAYING",
@@ -192,7 +195,7 @@ const calls = (name) => avplay.calls.filter(([n]) => n === name);
 }
 // 9-10. Full startup: resume seek requested while preparing, or from the
 // prepared events. seekTo must run in READY and play() only after it settles.
-function startPlayback({ seekDuringPrepare = false, seekOnLoadedMetadata = false } = {}) {
+function startPlayback({ seekDuringPrepare = false, seekOnLoadedMetadata = false, lostCallback = false } = {}) {
   reset({ state: "NONE", currentMs: 0 });
   PlayerController.isPlaying = false;
   let prepared = null;
@@ -234,6 +237,12 @@ function startPlayback({ seekDuringPrepare = false, seekOnLoadedMetadata = false
     assert.equal(calls("seekTo").length, 0);
   }
   avplay.state = "READY";
+  if (lostCallback) {
+    const poll = timers.find(({ ms }) => ms === 250);
+    assert.ok(poll, "Samsung READY recovery must be scheduled");
+    poll.fn();
+  }
+  // Also deliver a late callback after recovery. It must not issue another seek.
   prepared();
   assert.equal(calls("seekTo").length, 1, "resume seek is sent once AVPlay is READY");
   assert.equal(calls("play").length, 0, "play() waits for the resume seek");
@@ -245,4 +254,5 @@ function startPlayback({ seekDuringPrepare = false, seekOnLoadedMetadata = false
 }
 startPlayback({ seekDuringPrepare: true });
 startPlayback({ seekOnLoadedMetadata: true });
+startPlayback({ seekDuringPrepare: true, lostCallback: true });
 console.log("tizen avplay seek sequencing tests passed");

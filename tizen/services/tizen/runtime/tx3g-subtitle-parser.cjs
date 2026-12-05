@@ -8,6 +8,7 @@
 
 var http = require("http");
 var https = require("https");
+var verifiedHttpsOptions = require("./legacy-tls-options.cjs").verifiedHttpsOptions;
 var urlModule = require("url");
 
 var INITIAL_SCAN_BYTES = 1024 * 1024;
@@ -168,19 +169,20 @@ function requestRange(targetUrl, start, end, redirectCount) {
   }
 
   return new Promise(function (resolve, reject) {
+    var requestOptions = {
+      protocol: parsed.protocol,
+      hostname: parsed.hostname,
+      port: parsed.port,
+      path: parsed.path || "/",
+      method: "GET",
+      headers: {
+        Range: "bytes=" + requestedStart + "-" + requestedEnd,
+        "Accept-Encoding": "identity",
+        "User-Agent": "NuvioTV/tx3g"
+      }
+    };
     var request = client.request(
-      {
-        protocol: parsed.protocol,
-        hostname: parsed.hostname,
-        port: parsed.port,
-        path: parsed.path || "/",
-        method: "GET",
-        headers: {
-          Range: "bytes=" + requestedStart + "-" + requestedEnd,
-          "Accept-Encoding": "identity",
-          "User-Agent": "NuvioTV/tx3g"
-        }
-      },
+      parsed.protocol === "https:" ? verifiedHttpsOptions(requestOptions) : requestOptions,
       function (response) {
         var statusCode = Number(response.statusCode || 0);
         var location = response.headers && response.headers.location;

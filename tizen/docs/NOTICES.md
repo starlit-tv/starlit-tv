@@ -13,3 +13,17 @@ in `services/tizen/runtime/THIRD-PARTY-LICENSES.txt` and
 See [the dependency audit](../engine-runtime/AUDIT.md) for legacy advisory
 risks and restrictions. Build-time checksum validation is not a guarantee
 of vulnerability-free dependencies.
+
+## Legacy Samsung HTTPS trust roots
+
+The pinned public CA bundle is the Mozilla root certificate extraction dated
+2026-12-03, published by curl at https://curl.se/ca/cacert-2026-12-03.pem.
+The original header and certificate fingerprints are retained verbatim. Its
+SHA-256 is e356a5219f234da64b8589947e3a6f1ed9fc0906358c8d354d804bf3c0ff2f12.
+Only legacy Node versions below 6 use it for the Samsung media proxy and
+TX3G HTTPS range reader; certificate and hostname verification remain enabled.
+Modern runtimes continue using their built-in trust store. This snapshot
+requires review and replacement as public trust roots change. The extraction
+is licensed under MPL-2.0; the license is included beside the bundle as
+legacy-public-ca-LICENSE.txt. See https://curl.se/docs/caextract.html for
+provenance and the limitations of converting browser trust constraints to PEM.

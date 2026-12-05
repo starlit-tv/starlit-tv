@@ -5,6 +5,7 @@ var net = require("net");
 var http = require("http");
 var https = require("https");
 var url = require("url");
+var verifiedHttpsOptions = require("./legacy-tls-options.cjs").verifiedHttpsOptions;
 
 function blockedAddress(address) {
   var value = String(address || "").toLowerCase().split("%")[0];
@@ -56,7 +57,7 @@ function origin(destination) {
 }
 
 var httpAgent = new http.Agent({ lookup: safeLookup });
-var httpsAgent = new https.Agent({ lookup: safeLookup, rejectUnauthorized: true });
+var httpsAgent = new https.Agent(verifiedHttpsOptions({ lookup: safeLookup }));
 var portable = /^(accept|accept-encoding|accept-language|range|if-range|user-agent)$/i;
 
 function protectedFetch(destination, request, headers, options, fetch) {
