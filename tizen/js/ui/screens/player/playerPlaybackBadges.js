@@ -101,6 +101,7 @@ export function readPlaybackMediaInfo(controller) {
       controller.avplayAudioTracks?.find((track) => track.avplayTrackIndex === controller.selectedAvPlayAudioTrackIndex) || {};
     const range = String(pick(avVideo, ["hdr_type", "hdr", "HDRType"]) || "").toUpperCase();
     if (range === "HDR10" || range === "HLG" || range === "DV") hdr = [range];
+    else if (range === "SDR") hdr = [];
     audio = {
       ...selectedAudio,
       codec: pick(avAudio, ["codec", "audio_type", "fourCC", "audio_codec"]) || selectedAudio.codec,
@@ -155,7 +156,7 @@ export function readPlaybackHdrState(screen, controller) {
     ]
       .map((value) => String(value || "").trim())
       .filter(Boolean);
-    const hdr = Array.isArray(info.hdr) && info.hdr.length ? info.hdr : metadataDynamicRange(info.videoCodec, metadata);
+    const hdr = Array.isArray(info.hdr) ? info.hdr : metadataDynamicRange(info.videoCodec, metadata);
     return isHdrMediaInfo({ videoCodec: info.videoCodec, hdr });
   } catch (_) {
     return false;

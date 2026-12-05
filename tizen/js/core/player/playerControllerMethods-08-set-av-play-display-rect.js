@@ -1,3 +1,4 @@
+import { cancelAvPlayHdrStart } from "./avplayHdrStart.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerController.js";
 export function createPlayerControllerMethods08() {
@@ -91,6 +92,7 @@ export function createPlayerControllerMethods08() {
       apply();
     },
     teardownAvPlay() {
+      cancelAvPlayHdrStart(this);
       this.avplayPreparation?.cancel();
       this.avplayPreparation = null;
       this.clearAvPlaySeekTimeout();

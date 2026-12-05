@@ -1,4 +1,5 @@
 import * as internals from "./playerController.js";
+import { deferAvPlayHdrStart } from "./avplayHdrStart.js";
 // getCurrentTime()/getDuration() are synchronous bridge calls; one UI tick reads
 // the position many times. Reuse a poll that is younger than this.
 const AVPLAY_TIMELINE_POLL_REUSE_MS = 40;
@@ -39,7 +40,7 @@ export function createPlayerControllerMethods03() {
         const gated = Boolean(this.startupAudioGateActive || this.startupPresentationAudioMuted);
         // A pending conversion reload must restore the latest startup mute state.
         if (this.webOsDtsAudioState) this.webOsDtsAudioState.originalMuted = gated;
-        this.video.muted = gated;
+        if (!this.setWebOsExactSeekMuted?.(gated)) this.video.muted = gated;
         this.video.defaultMuted = gated;
         if (!gated && (!Number.isFinite(Number(this.video.volume)) || Number(this.video.volume) <= 0)) {
           this.video.volume = 1;
@@ -139,7 +140,7 @@ export function createPlayerControllerMethods03() {
         this.resumeNativePlaybackAfterStartupGate();
       }
     },
-    startPreparedAvPlayPlayback({ syncTracks = true } = {}) {
+    startPreparedAvPlayPlayback({ syncTracks = true, afterHdrPaint = false } = {}) {
       const avplay = this.getAvPlay();
       if (!avplay || !this.isUsingAvPlay()) {
         return false;
@@ -150,6 +151,10 @@ export function createPlayerControllerMethods03() {
         // left the native player rejecting later seeks with INVALID_STATE.
         this.avplayStartAfterSeek = { syncTracks };
         logTizenAvPlayDebug("Tizen AVPlay seek in flight; delaying playback start until it settles");
+        return true;
+      }
+      if (!afterHdrPaint && !this.isPlaying && this.avplayReady &&
+          deferAvPlayHdrStart(this, avplay, syncTracks)) {
         return true;
       }
       try {

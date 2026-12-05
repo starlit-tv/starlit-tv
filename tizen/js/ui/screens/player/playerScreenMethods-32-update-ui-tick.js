@@ -1,5 +1,6 @@
 import { syncPlayerPlaybackBadges } from "./playerPlaybackBadges.js";
 import { syncHtmlSubtitleClearance } from "./subtitleOverlayClearance.js";
+import { takePlayerMetadataTick } from "./playerUiTickCadence.js";
 import { TIMELINE_SEGMENT_LABELS, buildTimelineBoundaries, timelineSegmentCategoryAt } from "./playerTimelineSegments.js";
 import { MediaServerScrobbleService } from "../../../data/mediaserver/mediaServerScrobbleService.js";
 /* eslint-disable no-unused-vars */
@@ -31,7 +32,7 @@ export function createPlayerScreenMethods32() {
       const now = uiTickNow();
       const elapsed = now - Number(this.lastUiTickAt || 0);
       if (!this.lastUiTickAt || elapsed >= UI_TICK_MIN_INTERVAL_MS) {
-        this.updateUiTick();
+        this.updateUiTick({ forceMetadata: false });
         return;
       }
       if (this.uiTickPendingTimer != null) {
@@ -41,7 +42,7 @@ export function createPlayerScreenMethods32() {
       this.uiTickPendingTimer = setTimeout(
         () => {
           this.uiTickPendingTimer = null;
-          this.updateUiTick();
+          this.updateUiTick({ forceMetadata: false });
         },
         Math.max(0, UI_TICK_MIN_INTERVAL_MS - elapsed)
       );
@@ -52,8 +53,9 @@ export function createPlayerScreenMethods32() {
         this.uiTickPendingTimer = null;
       }
     },
-    updateUiTick() {
-      this.lastUiTickAt = uiTickNow();
+    updateUiTick({ forceMetadata = true } = {}) {
+      const now = uiTickNow();
+      this.lastUiTickAt = now;
       this.cancelPendingUiTick?.();
       if (this.playerRouteActive) MediaServerScrobbleService.update(this.buildScrobbleContext());
       if (this.isExternalFrameMode()) {
@@ -63,7 +65,10 @@ export function createPlayerScreenMethods32() {
       this.syncChaptersPanelHighlight?.();
       this.syncStartupGateAndParentalGuide?.();
       this.refreshSkipIntervalsForPlayback?.();
-      syncPlayerPlaybackBadges(this, PlayerController, renderPlayerImageBadgeChip, getTrackLanguageLabel);
+      const metadataTick = takePlayerMetadataTick(this, PlayerController, now, forceMetadata);
+      if (metadataTick) {
+        syncPlayerPlaybackBadges(this, PlayerController, renderPlayerImageBadgeChip, getTrackLanguageLabel);
+      }
       const isLivePlayback = this.isLivePlayback();
       const watchedMs = this.liveWatchClock.update(
         isLivePlayback,
@@ -72,9 +77,11 @@ export function createPlayerScreenMethods32() {
       this.uiRefs?.progressShell?.classList.toggle("hidden", isLivePlayback);
       if (isLivePlayback && this.seekPreviewSeconds != null) this.cancelSeekPreview();
       if (isLivePlayback && this.controlFocusZone === "progress") this.focusFirstControl();
-      this.ensureNextEpisodeStreamsPrefetch();
+      if (metadataTick) {
+        this.ensureNextEpisodeStreamsPrefetch();
+        void this.refreshLoadingOverlayProgress();
+      }
       this.shouldShowNextEpisodeCard();
-      void this.refreshLoadingOverlayProgress();
       const current = this.getPlaybackCurrentSeconds();
       this.updateActiveSkipInterval(current);
       this.updateSkipIntroCountdown(Date.now());

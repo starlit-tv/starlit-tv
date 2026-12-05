@@ -3,6 +3,7 @@ import { syncHtmlSubtitleClearance } from "./subtitleOverlayClearance.js";
 import * as internals from "./playerScreenContext.js";
 import { createPlayerVideoLifecycleHandlers } from "./playerVideoLifecycleHandlers.js";
 import { createPlayerVideoEventHandlers } from "./playerVideoEventHandlers.js";
+import { coverHdrStartup, clearHdrStartupCurtain } from "./playerHdrStartupCurtain.js";
 export function createPlayerScreenMethods27() {
   return {
     bindVideoEvents() {
@@ -38,7 +39,15 @@ export function createPlayerScreenMethods27() {
         ["streamredirect", (event) => handleListedStreamRedirect(this, PlayerController, event.detail)],
         ["waiting", onWaiting],
         ["playing", onPlaying],
-        ["error", onError],
+        ["error", (event) => {
+          clearHdrStartupCurtain(this);
+          onError(event);
+        }],
+        ["avplaybeforeplay", (event) => {
+          if (!Environment.isTizen() || !event.detail) return;
+          event.detail.deferForPaint = coverHdrStartup(this, PlayerController);
+          if (event.detail.deferForPaint) this.syncHdrPresentation?.({ recheck: true });
+        }],
         ["pause", onPause],
         ["progress", onProgress],
         ["timeupdate", onTimeUpdate],

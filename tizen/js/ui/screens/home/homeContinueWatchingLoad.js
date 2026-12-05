@@ -1,4 +1,7 @@
 import * as internals from "./homeScreenContext.js";
+import { selectOlderSeeds, prepareOlderNextUpPass, mergeOlderNextUpItems } from "./homeOlderNextUpPass.js";
+import { shouldKeepNextUpForAiringSetting } from "./nextUpAiringVisibility.js";
+import { CW_DAYS_CAP } from "./homeConstants.js";
 export function startHomeContinueWatchingLoad(context) {
   const {
     Router,
@@ -14,6 +17,9 @@ export function startHomeContinueWatchingLoad(context) {
     buildVisibleContinueWatchingItems,
     buildCompleteContinueWatchingDisplay,
     buildContinueWatchingSignature,
+    ContinueWatchingPreferences,
+    refreshContinueWatchingReleaseState,
+    sortContinueWatchingItemsForDisplay,
     buildHeroIdentity
   } = internals;
   const {
@@ -80,7 +86,56 @@ export function startHomeContinueWatchingLoad(context) {
         ...nextUpSeedOptions,
         nextUpFromFurthestEpisode: prefs.nextUpFromFurthestEpisode
       }).slice(0, CW_MAX_NEXT_UP_LOOKUPS);
-      const shouldShowLoading = Boolean((this.continueWatching?.length || 0) + (this.nextUpProgressCandidates?.length || 0));
+      const allNextUpCandidates = this.selectNextUpProgressCandidates(this.allProgress, this.continueWatching, this.watchedItems, {
+        ...nextUpSeedOptions,
+        applyDaysCap: false,
+        nextUpFromFurthestEpisode: prefs.nextUpFromFurthestEpisode
+      });
+      const dismissed = new Set(ContinueWatchingPreferences.getDismissedNextUpKeys());
+      const olderSeeds = selectOlderSeeds(allNextUpCandidates, this.nextUpProgressCandidates, (seed) =>
+        !dismissed.has(seed.contentId) && !watchProgressRepository.isHiddenForContinueWatching?.(seed.contentId));
+      const olderPass = prepareOlderNextUpPass(this, {
+        scopeKey: continueWatchingSourceKey,
+        seeds: olderSeeds,
+        cutoffMs: nextUpSeedOptions.applyDaysCap ? Date.now() - CW_DAYS_CAP * 86400000 : 0,
+        isCurrent: () => isCurrentHomeContinueWatchingLoad() && this.layoutPrefs?.continueWatchingEnabled !== false,
+        resolveBatch: (batch) => this.buildNextUpItems({
+          allProgress: this.allProgress,
+          inProgressItems: this.continueWatching,
+          watchedItems: this.watchedItems,
+          nextUpProgressCandidates: batch
+        }),
+        refreshItem: refreshContinueWatchingReleaseState,
+        filterItems: (items) => {
+          const dismissedNow = new Set(ContinueWatchingPreferences.getDismissedNextUpKeys());
+          return items.filter((item) =>
+            !dismissedNow.has(item.contentId) &&
+            !watchProgressRepository.isHiddenForContinueWatching?.(item.contentId, item.season) &&
+            shouldKeepNextUpForAiringSetting(item, this.layoutPrefs?.showUnairedNextUp !== false));
+        },
+        onUpdate: (items, olderIds) => {
+          const merged = mergeOlderNextUpItems(this.continueWatchingDisplay, items, olderIds);
+          const display = buildCompleteContinueWatchingDisplay(sortContinueWatchingItemsForDisplay(
+            merged, this.layoutPrefs?.continueWatchingSortMode
+          ).slice(0, CW_MAX_VISIBLE_ITEMS));
+          if (buildContinueWatchingSignature(display) === buildContinueWatchingSignature(this.continueWatchingDisplay)) return;
+          this.continueWatchingDisplay = display;
+          if (display.length) this.persistContinueWatchingSnapshot();
+          else this.clearContinueWatchingSnapshot();
+          this.requestBackgroundRender();
+        }
+      });
+      const withOlderItems = (items) => sortContinueWatchingItemsForDisplay(
+        mergeOlderNextUpItems(items, olderPass.cachedItems(), olderPass.olderIds),
+        this.layoutPrefs?.continueWatchingSortMode
+      ).slice(0, CW_MAX_VISIBLE_ITEMS);
+      const startOlderPass = () => {
+        if (!progressErrors.all && !progressErrors.recent && hasLoadedRemoteProgress) {
+          void olderPass.run().catch((error) => console.warn("Older next-up lookup failed", error));
+        }
+      };
+      const shouldShowLoading = Boolean((this.continueWatching?.length || 0) +
+        (this.nextUpProgressCandidates?.length || 0) + olderPass.cachedItems().length);
       const initialContinueWatchingPending = !this.continueWatchingInitialResolved;
       // Publish usable local progress while the cold pull runs, like Android.
       // Only an empty local result needs to wait for the authoritative pull.
@@ -151,7 +206,7 @@ export function startHomeContinueWatchingLoad(context) {
         // Publish the raw in-progress state immediately. Metadata and Next Up are enriched
         // asynchronously below, matching Android's initial render and avoiding a CW skeleton
         // when the local progress already contains a title or artwork.
-        this.continueWatchingDisplay = buildVisibleContinueWatchingItems(this.continueWatching, {
+        this.continueWatchingDisplay = buildVisibleContinueWatchingItems(withOlderItems(this.continueWatching), {
           requireArtwork: false
         });
         this.continueWatchingLoading = Boolean(shouldShowLoading && !this.continueWatchingDisplay.length);
@@ -221,10 +276,11 @@ export function startHomeContinueWatchingLoad(context) {
           this.requestBackgroundRender();
         }
         this.maybeStartPendingHomeBackgroundRefresh();
+        startOlderPass();
         return;
       }
       try {
-        const enriched = await this.enrichContinueWatching(this.continueWatching, {
+        const primary = await this.enrichContinueWatching(this.continueWatching, {
           allProgress: this.allProgress,
           watchedItems: this.watchedItems,
           nextUpProgressCandidates: this.nextUpProgressCandidates
@@ -232,6 +288,7 @@ export function startHomeContinueWatchingLoad(context) {
         if (!isCurrentHomeContinueWatchingLoad()) {
           return;
         }
+        const enriched = withOlderItems(primary);
         const nextDisplayStrict = buildVisibleContinueWatchingItems(enriched, {
           requireArtwork: true
         });
@@ -292,6 +349,7 @@ export function startHomeContinueWatchingLoad(context) {
           this.requestBackgroundRender();
         }
         this.maybeStartPendingHomeBackgroundRefresh();
+        startOlderPass();
       } catch (error) {
         console.warn("Continue watching async enrichment failed", error);
         this.continueWatchingInitialResolved = true;

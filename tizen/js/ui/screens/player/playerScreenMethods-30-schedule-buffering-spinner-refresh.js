@@ -91,11 +91,15 @@ export function createPlayerScreenMethods30() {
         this.startupPlaybackBaselineSeconds = null;
         return false;
       }
+      if (PlayerController.isUsingAvPlay?.() && !PlayerController.isPlaying) {
+        this.startupPlaybackBaselineSeconds = null;
+        return false;
+      }
       const current = Number(currentSeconds);
       if (!Number.isFinite(current) || current < 0) {
         return false;
       }
-      const baseline = Number(this.startupPlaybackBaselineSeconds);
+      const baseline = this.startupPlaybackBaselineSeconds == null ? NaN : Number(this.startupPlaybackBaselineSeconds);
       if (!Number.isFinite(baseline)) {
         this.startupPlaybackBaselineSeconds = current;
         return false;

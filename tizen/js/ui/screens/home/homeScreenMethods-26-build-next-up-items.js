@@ -33,11 +33,11 @@ export function createHomeScreenMethods26() {
     writeContinueWatchingDisplaySnapshot
   } = internals;
   return {
-    async buildNextUpItems({ allProgress = [], inProgressItems = [], nextUpProgressCandidates = [], watchedItems = [] } = {}) {
+    async buildNextUpItems({ allProgress = [], inProgressItems = [], nextUpProgressCandidates = null, watchedItems = [] } = {}) {
       const shuffleProfileId = ProfileManager.getActiveProfileId();
       const shuffleVisit = this.shuffleVisit;
       const resolvedCandidates =
-        Array.isArray(nextUpProgressCandidates) && nextUpProgressCandidates.length
+        Array.isArray(nextUpProgressCandidates)
           ? nextUpProgressCandidates
           : this.selectNextUpProgressCandidates(allProgress, inProgressItems, watchedItems, {
               ...getContinueWatchingNextUpSeedOptions(),

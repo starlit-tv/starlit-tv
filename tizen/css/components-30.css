@@ -521,3 +521,22 @@
 .player-hdr-dim .nuvio-dialog-backdrop {
   filter: brightness(var(--player-controls-brightness, 1));
 }
+
+/* Hide loading art during Samsung's native SDR/HDR display-mode switch. */
+.player-hdr-transition-blackout #playerLoadingOverlay:not(.hidden) {
+  background: #000 !important;
+  filter: none !important;
+  transition: none !important;
+}
+.player-hdr-transition-blackout #playerLoadingOverlay .player-loading-backdrop,
+.player-hdr-transition-blackout #playerLoadingOverlay .player-loading-gradient,
+.player-hdr-transition-blackout #playerLoadingOverlay .player-loading-center,
+.player-hdr-transition-blackout #playerControlsOverlay,
+.player-hdr-transition-blackout #playerTorrentOverlay,
+.player-hdr-transition-blackout .player-loading-spinner,
+#playerLoadingOverlay.hidden .player-loading-backdrop,
+#playerLoadingOverlay.hidden .player-loading-gradient,
+#playerLoadingOverlay.hidden .player-loading-center {
+  opacity: 0 !important;
+  transition: none !important;
+}
