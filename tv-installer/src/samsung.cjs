@@ -209,6 +209,9 @@ function cliFailure(exitCode, output) {
   if (/no sign-in arrived within|sign.in.*timed out|timed out.*sign.in/i.test(text)) {
     return new Error("Samsung account sign-in timed out. Finish signing in through the browser on this PC, then retry. The login window is valid for five minutes.");
   }
+  if (/\[\s*(?:118012|118\s*,\s*-12)\s*\]/.test(text)) {
+    return new Error("The TV rejected the signing certificate (118012). Check the TV clock and Developer Mode. On older TVs, missing device-profile authorization may also cause this error. Keep the original author certificate for updates; do not delete certificates or uninstall Starlit just to retry.");
+  }
   if (/certificate|sign-in|signing|authorization|login/i.test(text)) {
     return new Error("Samsung signing did not complete. Check the Samsung account sign-in in your browser, then retry. Keep the same certificate for future updates.");
   }

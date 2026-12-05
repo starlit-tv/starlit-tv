@@ -5,11 +5,12 @@ const { gzipSync } = require("node:zlib");
 const { mkdtemp, writeFile, rm } = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
-const { Readable } = require("node:stream");
+const { Readable, PassThrough } = require("node:stream");
+const { EventEmitter } = require("node:events");
 const { createHash } = require("node:crypto");
 const { inspectIpk } = require("../src/ipk.cjs");
 const { parseChecksum, approvedAssetUrl, expectedReleaseAssets, fetchVerifiedRelease } = require("../src/releases.cjs");
-const { isLanIPv4, validateTarget, pairTv, operate } = require("../src/installer.cjs");
+const { isLanIPv4, validateTarget, pairTv, operate, runAres } = require("../src/installer.cjs");
 
 function arEntry(name, data) {
   const header = Buffer.alloc(60, 0x20);
@@ -56,6 +57,71 @@ test("Pairing validates the private LAN and never logs the passphrase", async ()
   assert.equal(calls[1][0], "ares-novacom");
   assert.ok(calls[1][1].includes("123456"));
   assert.ok(!status.join(" ").includes("123456"));
+});
+test("Saved LG pairing is checked only for the selected address and name", async () => {
+  const target = { ip: "192.168.0.8", deviceName: "lg" };
+  const calls = [], status = [];
+  const deps = {
+    listDevices: async () => [{ name: "lg", host: target.ip }],
+    run: async (command, args, options) => {
+      calls.push({ command, args, options });
+      return "modelName : synthetic-model\nfirmwareVersion : synthetic-version";
+    },
+    onStatus: message => status.push(message)
+  };
+  assert.deepEqual(await operate({ action: "pair", target }, deps), {
+    deviceName: "lg", paired: true, connectionVerified: true
+  });
+  assert.deepEqual(calls, [{
+    command: "ares-device", args: ["--device", "lg", "--system-info"],
+    options: { quiet: true, timeoutMs: 15000 }
+  }]);
+  assert.ok(status.every(message => !message.includes("synthetic")));
+  await assert.rejects(pairTv({ ...target, ip: "192.168.0.9" }, deps), /another TV/);
+  await assert.rejects(pairTv({ ...target, deviceName: "unsaved" }, deps), /passphrase/);
+  await assert.rejects(pairTv({ ...target, ip: "8.8.8.8" }, deps), /private LAN/);
+  assert.equal(calls.length, 1);
+});
+test("Expired or unverified LG connections fail without exposing CLI diagnostics", async () => {
+  const target = { ip: "192.168.0.8", deviceName: "lg" };
+  const listDevices = async () => [{ name: "lg", host: target.ip }];
+  for (const run of [
+    async () => { throw new Error("private diagnostic"); },
+    async () => "Usage: ares-device",
+    async () => "modelName : \nother field"
+  ]) {
+    await assert.rejects(pairTv(target, { run, listDevices }), error =>
+      /Developer Mode.*remaining session time/.test(error.message) &&
+      !/private diagnostic|Usage:/.test(error.message));
+  }
+});
+test("Quiet LG CLI checks suppress device metadata and raw failures, and bound the wait", async () => {
+  const status = [];
+  function fakeSpawn(exitCode, hangs = false) {
+    return (_executable, args, options) => {
+      assert.equal(options.shell, false);
+      assert.equal(path.basename(args[0]), "ares-device.js");
+      assert.deepEqual(args.slice(1), ["--device", "lg", "--system-info"]);
+      const child = new EventEmitter();
+      child.stdout = new PassThrough();
+      child.stderr = new PassThrough();
+      child.kill = () => child.emit("close", null);
+      process.nextTick(() => {
+        child.stdout.write("modelName : synthetic-model");
+        child.stderr.write("private diagnostic");
+        if (!hangs) child.emit("close", exitCode);
+      });
+      return child;
+    };
+  }
+  const run = (spawnImpl, timeoutMs = 1000) => runAres("ares-device",
+    ["--device", "lg", "--system-info"], {
+      quiet: true, timeoutMs, spawnImpl, onStatus: message => status.push(message)
+    });
+  assert.match(await run(fakeSpawn(0)), /synthetic-model/);
+  await assert.rejects(run(fakeSpawn(1)), /^Error: LG developer connection check failed$/);
+  await assert.rejects(run(fakeSpawn(null, true), 10), /connection check timed out/);
+  assert.deepEqual(status, []);
 });
 test("Install performs in-place update; launch and removal use Starlit app ID", async () => {
   const dir = await mkdtemp(path.join(os.tmpdir(), "starlit-installer-test-"));

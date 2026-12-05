@@ -56,7 +56,7 @@ for (const [name, version, rimraf] of [["fstream", "1.0.12", "2.6.3"], ["temp", 
 
 const home = fs.mkdtempSync(path.join(os.tmpdir(), "starlit-lg-cli-check-"));
 try {
-  const commands = ["ares-setup-device", "ares-novacom", "ares-install", "ares-launch"];
+  const commands = ["ares-setup-device", "ares-novacom", "ares-install", "ares-launch", "ares-device"];
   if (!bundle) commands.push("ares-package");
   for (const command of commands) {
     assert.equal(pkg.bin[command], "bin/" + command + ".js");
@@ -69,6 +69,7 @@ try {
     if (result.error) throw result.error;
     assert.equal(result.status, 0, command + ": " + result.stderr);
     assert.match(result.stdout || result.stderr, /usage|help/i, command);
+    if (command === "ares-device") assert.match(result.stdout || result.stderr, /--system-info/);
   }
 } finally {
   fs.rmSync(home, { recursive: true, force: true });

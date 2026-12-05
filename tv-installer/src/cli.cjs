@@ -9,7 +9,7 @@ Usage:
   starlit-tv-installer <samsung|lg> <pair|install|launch|uninstall> --ip <private LAN IPv4> [options]
 Options:
   --device-name <name>  LG Developer Mode device profile (default: starlit-tv)
-  --passphrase <secret> LG Developer Mode pairing key (never logged)
+  --passphrase <secret> LG Developer Mode pairing key (never logged); omit for a saved-device check
   --file <package>     Install a local, validated Starlit .wgt or .ipk instead of verified release
   --signing <mode>     Samsung certificate mode: samsung (default) or tizen-public
   --json               Emit structured status, success and failure events
