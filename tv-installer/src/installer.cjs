@@ -32,7 +32,7 @@ async function devices() {
   }
 }
 function resolveAresBinary(command) {
-  if (!/^ares-(?:setup-device|novacom|install|launch)$/.test(command)) {
+  if (!/^ares-(?:setup-device|novacom|install|launch|device)$/.test(command)) {
     throw new Error("Unsupported webOS operation");
   }
   const packagePath = require.resolve("@webos-tools/cli/package.json");
@@ -47,11 +47,13 @@ function resolveAresBinary(command) {
   const packageDir = process.versions.electron ? sourceDir.replace(/([\\/])app\.asar([\\/])/i, "$1app.asar.unpacked$2") : sourceDir;
   return path.join(packageDir, relative);
 }
-async function runAres(command, args, { onStatus = () => {}, passphrase = "" } = {}) {
+async function runAres(command, args, {
+  onStatus = () => {}, passphrase = "", quiet = false, timeoutMs = 120000, spawnImpl = spawn
+} = {}) {
   const entrypoint = resolveAresBinary(command);
   return new Promise((resolve, reject) => {
     const inElectron = Boolean(process.versions.electron);
-    const child = spawn(process.execPath, [entrypoint, ...args], {
+    const child = spawnImpl(process.execPath, [entrypoint, ...args], {
       shell: false,
       windowsHide: true,
       env: inElectron ? { ...process.env, ELECTRON_RUN_AS_NODE: "1" } : process.env,
@@ -59,11 +61,20 @@ async function runAres(command, args, { onStatus = () => {}, passphrase = "" } =
     });
     let stdout = "", stderr = "";
     const redact = text => passphrase ? String(text).split(passphrase).join("[redacted]") : String(text);
-    const timer = setTimeout(() => child.kill(), 120000);
+    const timer = setTimeout(() => {
+      if (!quiet) {
+        child.kill();
+        return;
+      }
+      reject(new Error("LG developer connection check timed out"));
+      child.kill("SIGKILL");
+    }, timeoutMs);
     child.stdout.on("data", chunk => {
       stdout = (stdout + chunk).slice(-16000);
-      const message = redact(String(chunk).trim()).slice(0, 500);
-      if (message) onStatus(message);
+      if (!quiet) {
+        const message = redact(String(chunk).trim()).slice(0, 500);
+        if (message) onStatus(message);
+      }
     });
     child.stderr.on("data", chunk => {
       stderr = (stderr + chunk).slice(-16000);
@@ -72,16 +83,37 @@ async function runAres(command, args, { onStatus = () => {}, passphrase = "" } =
     child.once("close", code => {
       clearTimeout(timer);
       if (code === 0) return resolve(redact(stdout));
-      reject(new Error(command + " failed: " + redact(stderr || stdout || "No details from webOS CLI").slice(-800)));
+      reject(new Error(quiet ? "LG developer connection check failed" :
+        command + " failed: " + redact(stderr || stdout || "No details from webOS CLI").slice(-800)));
     });
   });
 }
+async function checkSavedTv(deviceName, { run, onStatus }) {
+  onStatus("Checking the saved LG Developer Mode connection");
+  try {
+    // The pinned LG CLI uses its saved SSH key and reads TV system info.
+    // Do not publish the returned device metadata or extract session tokens.
+    const output = await run("ares-device", ["--device", deviceName, "--system-info"], {
+      quiet: true, timeoutMs: 15000
+    });
+    if (typeof output !== "string" ||
+        !/^(?:modelName|sdkVersion|firmwareVersion)[ \t]*:[ \t]*\S/m.test(output)) {
+      throw new Error("Missing TV system information");
+    }
+    return { deviceName, paired: true, connectionVerified: true };
+  } catch {
+    throw new Error("Could not verify the saved LG connection. Turn on the TV, check Developer Mode and its remaining session time, and pair again with the current passphrase if necessary.");
+  }
+}
 async function pairTv(target, { run = runAres, listDevices = devices, onStatus = () => {} } = {}) {
   const { ip, deviceName, passphrase } = validateTarget(target);
-  if (!passphrase) throw new Error("Enter the passphrase shown by the TV's Developer Mode app");
   const existing = (await listDevices()).find(item => item.name === deviceName);
   if (existing && existing.host !== ip) {
     throw new Error("That device name already belongs to another TV. Choose a new device name.");
+  }
+  if (!passphrase) {
+    if (existing) return checkSavedTv(deviceName, { run, onStatus });
+    throw new Error("Enter the passphrase shown by the TV's Developer Mode app");
   }
   if (!existing) {
     onStatus("Saving your TV to the LG developer tools");

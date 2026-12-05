@@ -125,6 +125,12 @@ test("Samsung CLI errors describe safe recovery, never bypass security checks", 
   assert.match(cliFailure(1, "certificate login").message, /Samsung signing/);
   assert.match(cliFailure(1, "Port 4794 is in use").message, /port 4794/);
   assert.match(cliFailure(1, "No sign-in arrived within 5 minutes").message, /timed out/);
+  for (const output of ["install failed[118012]", "install failed[118, -12]"]) {
+    const message = cliFailure(1, output + " private diagnostic").message;
+    assert.match(message, /device-profile authorization/);
+    assert.match(message, /Keep the original author certificate/);
+    assert.doesNotMatch(message, /private diagnostic/);
+  }
   assert.match(cliFailure(1, "connection refused").message, /could not reach/i);
   assert.match(ZIP_SHA256, /^[a-f0-9]{64}$/);
   assert.match(EXE_SHA256, /^[a-f0-9]{64}$/);
