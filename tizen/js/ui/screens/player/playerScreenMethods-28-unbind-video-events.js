@@ -19,7 +19,7 @@ const PLAYER_ICONS = {
   info: "assets/icons/ic_player_v2_info.svg"
 };
 export function createPlayerScreenMethods28() {
-  const { PlayerController, t, clamp, escapeHtml } = internals;
+  const { PlayerController, Environment, t, clamp, escapeHtml } = internals;
   return {
     unbindVideoEvents() {
       this.videoListeners.forEach(({ target, eventName, handler }) => {
@@ -27,13 +27,20 @@ export function createPlayerScreenMethods28() {
       });
       this.videoListeners = [];
     },
+    isTvPlaybackIntentActive() {
+      const ended = typeof PlayerController.isPlaybackEnded === "function"
+        ? PlayerController.isPlaybackEnded()
+        : Boolean(PlayerController.video?.ended);
+      return Boolean((Environment.isTizen() || Environment.isWebOS()) &&
+        PlayerController.playbackSessionActive && PlayerController.isPlaying === true && !ended);
+    },
     getPlaybackControlPaused() {
       const conversion = PlayerController.webOsDtsAudioState;
-      // Native decoder pauses during a track reload are not user commands.
+      // Explicit pause during audio conversion must take precedence.
       if (conversion && (conversion.preparing || conversion.cancelReload || conversion.buffering)) {
-        return conversion.controlPaused;
+        return Boolean(conversion.controlPaused);
       }
-      return this.paused;
+      return this.isTvPlaybackIntentActive() ? false : Boolean(this.paused);
     },
     /**
      * The control bar of the desktop and phone players: transport on the left, then

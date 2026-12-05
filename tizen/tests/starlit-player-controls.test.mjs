@@ -114,3 +114,82 @@ test("the bar renders dividers between right-hand groups, tooltips and seek digi
   assert.match(html, /<b class="player-control-badge">1.5×<\/b>/);
   assert.doesNotMatch(html, /data-action="more"/);
 });
+
+const { createPlayerScreenMethods20 } = await import("../js/ui/screens/player/playerScreenMethods-20-sync-native-paused-state-for-pause-overlay.js");
+const { PlayerController } = await import("../js/core/player/playerController.js");
+const { Environment } = await import("../js/platform/environment.js");
+
+test("still watching countdown preserves the prompt DOM and updates its localized status", (t) => {
+  t.mock.timers.enable({ apis: ["setInterval", "setTimeout"] });
+  t.mock.method(PlayerController, "pause", () => {});
+  let writes = 0;
+  let status = { textContent: "" };
+  const state = {
+    ...createPlayerScreenMethods20(),
+    uiRefs: { pauseOverlay: {
+      classList: { toggle() {} },
+      set innerHTML(value) { writes += 1; assert.match(value, /stillWatchingContinue/); },
+      querySelector: (selector) => selector === ".player-still-watching-status" ? status : null
+    } },
+    episodes: [],
+    resolveNextEpisodeInfo: () => ({ hasAired: true, videoId: "ep2", episodeLabel: "S1E2" }),
+    isBufferingForPauseOverlay: () => false,
+    updateMediaSessionPlaybackState() {},
+    setControlsVisible() {}
+  };
+  state.enterStillWatchingPromptMode();
+  assert.equal(writes, 1);
+  t.mock.timers.tick(1000);
+  assert.match(status.textContent, /59/);
+  assert.equal(writes, 1);
+  t.mock.timers.tick(1000);
+  assert.match(status.textContent, /58/);
+  assert.equal(writes, 1);
+  status = null;
+  t.mock.timers.tick(1000);
+  assert.equal(writes, 2, "rebuild only when the status element is absent");
+  state.resetStillWatchingPromptState({ render: false });
+  t.mock.timers.tick(1000);
+  assert.equal(writes, 2, "cleared timer never updates the closed prompt");
+});
+
+test("TV track reload state follows the active controller without overriding explicit pauses", (t) => {
+  t.mock.method(Environment, "isTizen", () => true);
+  t.mock.method(Environment, "isWebOS", () => false);
+  let ended = false;
+  t.mock.method(PlayerController, "isPlaybackEnded", () => ended);
+  const old = {
+    playbackSessionActive: PlayerController.playbackSessionActive,
+    isPlaying: PlayerController.isPlaying,
+    webOsDtsAudioState: PlayerController.webOsDtsAudioState
+  };
+  t.after(() => Object.assign(PlayerController, old));
+  Object.assign(PlayerController, { playbackSessionActive: true, isPlaying: true, webOsDtsAudioState: null });
+  const calls = [];
+  const state = {
+    ...createPlayerScreenMethods20(),
+    ...createPlayerScreenMethods28(),
+    paused: true,
+    isExternalFrameMode: () => false,
+    isBufferingForPauseOverlay: () => false,
+    updateMediaSessionPlaybackState: () => calls.push("session"),
+    dismissPauseOverlay: () => calls.push("dismiss"),
+    renderControlButtons: () => calls.push("buttons")
+  };
+  assert.equal(state.getPlaybackControlPaused(), false);
+  state.syncNativePausedStateForPauseOverlay();
+  assert.equal(state.paused, false);
+  assert.deepEqual(calls, ["session", "dismiss", "buttons"]);
+  state.paused = true;
+  PlayerController.webOsDtsAudioState = { preparing: true, controlPaused: true };
+  assert.equal(state.getPlaybackControlPaused(), true);
+  PlayerController.webOsDtsAudioState = null;
+  PlayerController.isPlaying = false;
+  assert.equal(state.getPlaybackControlPaused(), true);
+  PlayerController.isPlaying = true;
+  ended = true;
+  assert.equal(state.getPlaybackControlPaused(), true);
+  ended = false;
+  PlayerController.playbackSessionActive = false;
+  assert.equal(state.getPlaybackControlPaused(), true);
+});
