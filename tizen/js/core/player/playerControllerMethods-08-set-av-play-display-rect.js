@@ -91,6 +91,8 @@ export function createPlayerControllerMethods08() {
       apply();
     },
     teardownAvPlay() {
+      this.avplayPreparation?.cancel();
+      this.avplayPreparation = null;
       this.clearAvPlaySeekTimeout();
       this.avplaySeekRequestToken = Number(this.avplaySeekRequestToken || 0) + 1;
       this.avplaySeekInFlight = false;

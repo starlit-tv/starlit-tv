@@ -2,6 +2,7 @@ import { createStreamRedirectReporter } from "./streamRedirect.js";
 import { applyAdaptiveRequestHeaders } from "./adaptiveRequestHeaders.js";
 import { getTvRuntimePerformanceProfile } from "../../platform/tvRuntimePerformance.js";
 import { getTizenHlsBufferPolicy } from "./tizenHlsBufferPolicy.js";
+import { hlsLoadPolicy } from "./hlsLoadPolicy.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerController.js";
 const HLS_MAX_NETWORK_RECOVERY_ATTEMPTS = 2;
@@ -51,6 +52,7 @@ export function createPlayerControllerMethods13() {
         ...(hlsBudget.maxBufferBytes !== null ? { maxBufferSize: hlsBudget.maxBufferBytes } : {}),
         maxBufferHole: 0.5,
         startFragPrefetch: false,
+        ...hlsLoadPolicy(),
         // Android PlayerLoadErrorHandlingPolicy (DefaultLoadErrorHandlingPolicy(6)) keeps
         // retrying playlist 5xx for ~15s while buffered media plays. hls.js shares one
         // playlist error counter across video and audio playlists, hence 12 retries.

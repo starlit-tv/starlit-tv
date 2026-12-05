@@ -34,11 +34,21 @@ export function createPlayerScreenMethods20() {
       if (
         this.isExternalFrameMode() ||
         this.isBufferingForPauseOverlay() ||
-        this.startupAudioGateActive ||
-        (typeof PlayerController.isUsingAvPlay === "function" && PlayerController.isUsingAvPlay())
+        this.startupAudioGateActive
       ) {
         return false;
       }
+      // A TV decoder can keep playing while a track reload leaves video.paused stale.
+      if (this.isTvPlaybackIntentActive?.() && !this.getPlaybackControlPaused?.()) {
+        if (this.paused && !this.stillWatchingPromptVisible) {
+          this.paused = false;
+          this.updateMediaSessionPlaybackState();
+          this.dismissPauseOverlay();
+          this.renderControlButtons();
+        }
+        return false;
+      }
+      if (PlayerController.isUsingAvPlay?.()) return false;
       const video = PlayerController.video;
       if (!video?.paused) {
         return false;
@@ -185,6 +195,13 @@ export function createPlayerScreenMethods20() {
           </div>
         `;
     },
+    updateStillWatchingPromptCountdownText() {
+      const status = this.uiRefs?.pauseOverlay?.querySelector?.(".player-still-watching-status");
+      if (!status) return false;
+      const text = t("still_watching_countdown", [this.stillWatchingPromptCountdownSec], "Stopping in %1$s");
+      if (status.textContent !== text) status.textContent = text;
+      return true;
+    },
     clearStillWatchingPromptTimer() {
       if (this.stillWatchingPromptTimer) {
         clearInterval(this.stillWatchingPromptTimer);
@@ -231,7 +248,8 @@ export function createPlayerScreenMethods20() {
           return;
         }
         this.stillWatchingPromptCountdownSec = nextCountdown;
-        this.renderPauseOverlay();
+        // Keep the focused buttons and thumbnail alive during the countdown.
+        if (!this.updateStillWatchingPromptCountdownText()) this.renderPauseOverlay();
       }, 1000);
     },
     async onStillWatchingContinue() {

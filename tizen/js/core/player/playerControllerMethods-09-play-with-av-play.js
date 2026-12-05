@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerController.js";
+import { createAvPlayPreparation } from "./avplayPreparation.js";
 export function createPlayerControllerMethods09() {
   const { Platform, logTizenAvPlayDebug, isTizenAvPlayDebugEnabled } = internals;
   return {
@@ -38,6 +39,7 @@ export function createPlayerControllerMethods09() {
         this.playbackEngine = "none";
         return false;
       }
+      let preparation = null;
       try {
         avplay.setListener?.({
           onbufferingstart: () => {
@@ -159,6 +161,7 @@ export function createPlayerControllerMethods09() {
             if (!this.isPlaybackRequestActive(playToken, url)) {
               return;
             }
+            if (preparation && this.avplayPreparation === preparation) preparation.cancel();
             const avplayErrorDetail = this.getLastAvPlayErrorDiagnostic();
             const avplaySnapshot = this.getAvPlayDiagnosticSnapshot();
             this.clearAvPlaySeekTimeout();
@@ -243,17 +246,27 @@ export function createPlayerControllerMethods09() {
           avplaySnapshot
         });
       };
+      preparation = createAvPlayPreparation({
+        isActive: () => this.avplayPreparation === preparation &&
+          this.isUsingAvPlay() && this.isPlaybackRequestActive(playToken, url),
+        getState: () => avplay.getState(),
+        onPrepared,
+        onError: onPrepareError
+      });
+      this.avplayPreparation = preparation;
       try {
         if (typeof avplay.prepareAsync === "function") {
-          avplay.prepareAsync(onPrepared, onPrepareError);
+          avplay.prepareAsync(preparation.prepared, preparation.failed);
+          // Poll only Samsung's native engine. webOS keeps its callback path.
+          if (Platform.isTizen()) preparation.startPolling();
         } else if (typeof avplay.prepare === "function") {
           avplay.prepare();
-          onPrepared();
+          preparation.prepared();
         } else {
-          onPrepareError("prepare_not_supported");
+          preparation.failed("prepare_not_supported");
         }
       } catch (error) {
-        onPrepareError([error?.name, error?.message].filter(Boolean).join(": ") || error);
+        preparation.failed([error?.name, error?.message].filter(Boolean).join(": ") || error);
       }
       return true;
     },

@@ -111,3 +111,9 @@ development package.
 
 Node regression suites and the browser smoke are useful preconditions, not a
 substitute for physical remote-button and AVPlay acceptance.
+
+## Playback startup recovery
+
+- Samsung: prepare a local test stream, switch sources while loading, and verify a deferred resume seek happens once. The READY-state fallback covers firmware that loses the native prepare callback; it does not extend the outer startup watchdog.
+- Both TV platforms: exercise slow HLS fragments and keys (first-byte delay below 15 seconds), invalid ranges (HTTP 416), and cancellation during startup. Confirm that stale loads do not start playback.
+- On legacy Samsung Node, verify a legitimate public HTTPS media source and an HTTP-to-HTTPS subtitle range redirect work; verify an untrusted/self-signed or hostname-mismatched certificate still fails. On newer runtimes confirm the built-in trust store remains in use.
