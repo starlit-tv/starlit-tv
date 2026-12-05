@@ -303,7 +303,8 @@ export function createWebOsDtsAudioMethods() {
       const restorePosition = this.getWebOsExactSeekTargetSeconds?.() ?? null;
       const wasPaused = restorePosition != null ? !this.isPlaying : this.video.paused;
       const key = `${originalUrl}|${track.sourceTrackId || targetIndex}`;
-      const willReload = needsRestore || (attempt && !this.webOsDtsAudioFailures.has(key));
+      const willReload = needsRestore || (attempt && !this.webOsDtsAudioFailures?.has(key));
+      const resumePlayback = resumeAfterSwitch || this.isPlaying || this.startupAudioGateActive;
       const savedMute = previous?.cancelReload ? previous.originalMuted
         : this.getWebOsExactSeekMuted?.() ?? (restorePosition != null ? previous?.originalMuted : undefined);
       if (willReload) this.cancelWebOsExactSeek?.({ pause: true });
@@ -321,7 +322,7 @@ export function createWebOsDtsAudioMethods() {
         cancelled: false,
         fallingBack: false,
         controlPaused: Boolean(wasPaused),
-        resumePlayback: resumeAfterSwitch || this.isPlaying || this.startupAudioGateActive,
+        resumePlayback,
         preparing: willReload,
         abort: new AbortController(),
         key
