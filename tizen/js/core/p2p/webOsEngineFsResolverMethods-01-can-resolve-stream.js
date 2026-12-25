@@ -4,6 +4,12 @@ export function createWebOsEngineFsResolverMethods01() {
   const { Platform, isWebOsCompanionServiceAvailable, ENGINEFS_KIND, isP2pEnabledForActiveProfile, getInfoHash, normalizeEngineFsState } =
     internals;
   return {
+    supportsP2p() {
+      return Platform.isWebOS() && isWebOsCompanionServiceAvailable();
+    },
+    isTorrentStream(stream = {}) {
+      return Boolean(getInfoHash(stream));
+    },
     canResolveStream(stream = {}) {
       return Platform.isWebOS() && isWebOsCompanionServiceAvailable() && isP2pEnabledForActiveProfile() && Boolean(getInfoHash(stream));
     },

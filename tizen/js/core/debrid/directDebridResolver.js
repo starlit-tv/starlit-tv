@@ -16,11 +16,38 @@ function isMagnetLink(value) {
     .toLowerCase()
     .startsWith("magnet:");
 }
+function isTorrentUrl(value) {
+  return String(value || "")
+    .trim()
+    .toLowerCase()
+    .startsWith("torrent:");
+}
 function getStreamUrl(stream = {}) {
-  return [stream.url, stream.externalUrl].find((value) => value && !isMagnetLink(value)) || null;
+  return (
+    [stream.url, stream.externalUrl].find(
+      (value) => value && !isMagnetLink(value) && !isTorrentUrl(value)
+    ) || null
+  );
 }
 function torrentMagnetUri(stream = {}) {
   return [stream.url, stream.externalUrl].find((value) => isMagnetLink(value)) || null;
+}
+function hasTorrentLocator(stream = {}) {
+  const resolve = stream.clientResolve || stream.raw?.clientResolve || null;
+  return Boolean(
+    stream.infoHash ||
+    stream.raw?.infoHash ||
+    resolve?.infoHash ||
+    torrentMagnetUri(stream) ||
+    resolve?.magnetUri ||
+    isTorrentUrl(stream.url) ||
+    isTorrentUrl(stream.externalUrl) ||
+    isTorrentUrl(stream.raw?.url) ||
+    isTorrentUrl(stream.raw?.externalUrl)
+  );
+}
+function isTorrentPlaybackStream(stream = {}) {
+  return !isDirectDebrid(stream) && !getStreamUrl(stream) && hasTorrentLocator(stream);
 }
 function isDirectDebrid(stream = {}) {
   const resolve = stream.clientResolve || stream.raw?.clientResolve;
@@ -390,8 +417,18 @@ export const DirectDebridResolver = {
     }
     return Boolean(DebridProviders.apiKeyFor(settings, provider.id));
   },
+  isTorrentStream(stream = {}) {
+    return isTorrentPlaybackStream(stream);
+  },
   shouldListStream(stream = {}) {
-    return Boolean(getStreamUrl(stream) || stream.ytId || this.canResolveStream(stream));
+    // List torrent streams even while P2P is disabled and ask for consent
+    // when one is played, instead of dropping the add-on's results.
+    return Boolean(
+      getStreamUrl(stream) ||
+      stream.ytId ||
+      this.isTorrentStream(stream) ||
+      this.canResolveStream(stream)
+    );
   },
   cachedPlayableStream(stream = {}, { season = null, episode = null } = {}) {
     const key = cacheKeyFor(stream, season, episode);

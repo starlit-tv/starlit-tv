@@ -237,12 +237,18 @@ export function isMagnetUrl(value = "") {
     .toLowerCase()
     .startsWith("magnet:");
 }
+export function isTorrentUrl(value = "") {
+  return String(value || "")
+    .trim()
+    .toLowerCase()
+    .startsWith("torrent:");
+}
 export function directPlaybackUrl(value = "") {
   const url = String(value || "").trim();
   // A loopback torrent URL contains an engine-scoped ticket. A new TV boot
   // must resolve the source again rather than handing the expired URL to AVPlay.
   if (Environment.isTizen() && isLocalTizenTorrentPlaybackUrl(url)) return "";
-  return url && !isMagnetUrl(url) ? url : "";
+  return url && !isMagnetUrl(url) && !isTorrentUrl(url) ? url : "";
 }
 export function streamDirectPlaybackUrl(stream = {}) {
   return directPlaybackUrl(stream?.url) || directPlaybackUrl(stream?.externalUrl);
