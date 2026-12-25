@@ -5,7 +5,8 @@ imported from the GPL-3.0 Starlit v1.34.0 release, including the shared Compose 
 full Android streaming runtime, and original Android test sources. It is not the phone APK.
 
 `com.starlit.tv` is the production package; `com.starlit.tv.debug` is debug only.
-Build with JDK 21, API 37.0 and Android build tools 36.0.0:
+Build with a locally installed JDK 21, API 37.0 and Android build tools 36.0.0.
+The standalone build does not download Java toolchains:
 
 ```sh
 ./gradlew :tvApp:assembleDebug :composeApp:testAndroidHostTest --no-configuration-cache
@@ -52,6 +53,10 @@ The imported native AARs are unchanged binaries from the original public GPL-3.0
 source release; their Git IDs and SHA-256 values are recorded in [UPSTREAM.json](../UPSTREAM.json).
 This source import does not claim to rebuild those prebuilt libraries from source.
 Retain the original upstream licensing and provenance when updating them.
+The build keeps the inherited `nuvio.composeapp.generated.resources` namespace
+for Compose resource compatibility, including translated strings. The patched
+ExoPlayer and UI AARs replace exactly the equivalent Maven Media3 modules;
+other Media3 dependencies remain enabled.
 
 The CI jobs require the standard Ubuntu 24.04 runner's preinstalled API 37.0
 revision 2 and build tools 36.0.0. SDK license acceptance is not automated.

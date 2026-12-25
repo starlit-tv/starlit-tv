@@ -12,10 +12,7 @@ pluginManagement {
     }
 }
 
-plugins {
-    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
-}
-
+// This Android-only build uses an installed JDK 21; no toolchain resolver is needed.
 rootProject.name = "StarlitAndroidTV"
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 

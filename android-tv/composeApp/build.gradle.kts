@@ -149,6 +149,8 @@ val bundleReleaseNotes = tasks.register<Sync>("bundleReleaseNotes") {
 }
 
 compose.resources {
+    // Preserve the imported resource API and asset namespace, independent of the new root project name.
+    packageOfResClass = "nuvio.composeapp.generated.resources"
     customDirectory(
         sourceSetName = "commonMain",
         directoryProvider = bundleReleaseNotes.map { layout.buildDirectory.dir("generated/changelogResources").get() },
@@ -171,4 +173,11 @@ tasks.withType<Test>().configureEach {
     }
     systemProperty("nuvio.airingSmoke", providers.gradleProperty("nuvio.airingSmoke").orElse("false").get())
     systemProperty("nuvio.updateSmoke", providers.gradleProperty("nuvio.updateSmoke").orElse("false").get())
+}
+
+// Use the original patched ExoPlayer and UI AARs instead of their Maven counterparts.
+// Keep the other Media3 modules (protocols, extractors, session, etc.) as declared above.
+configurations.all {
+    exclude(group = "androidx.media3", module = "media3-exoplayer")
+    exclude(group = "androidx.media3", module = "media3-ui")
 }
