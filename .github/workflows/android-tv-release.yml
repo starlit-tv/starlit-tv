@@ -69,6 +69,18 @@ jobs:
           cache-read-only: true
       - name: Require the exact preinstalled official Android SDK
         run: bash android-tv/scripts/require-sdk.sh
+      - name: Cache pinned Android host-test runtime JARs
+        uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
+        with:
+          path: ~/.cache/starlit-android-tv/robolectric
+          key: android-tv-robolectric-${{ runner.os }}-${{ hashFiles('android-tv/scripts/prepare-robolectric-sdk.sh') }}
+      - name: Verify Robolectric runtimes for all tested Android versions
+        timeout-minutes: 12
+        shell: bash
+        run: |
+          sdk_dir="$HOME/.cache/starlit-android-tv/robolectric"
+          bash android-tv/scripts/prepare-robolectric-sdk.sh "$sdk_dir"
+          printf 'STARLIT_ROBOLECTRIC_SDK_DIR=%s\n' "$sdk_dir" >> "$GITHUB_ENV"
       - name: Build debug TV APK and run shared Android host tests
         working-directory: android-tv
         run: >-

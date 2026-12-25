@@ -35,6 +35,13 @@ identity, version and supported ABIs. The release APK must also launch and survi
 D-pad/Back navigation on an anonymous Android TV emulator using a disposable
 test-only certificate. These gates do not establish hardware playback acceptance.
 
+The debug gate verifies and caches the four pinned Robolectric 4.16 instrumented
+runtime JARs (API 24, 26, 34 and 36), then runs the full host-test suite using
+Robolectric's offline local SDK resolver. Missing or corrupt runtimes fail the
+preparation step; a Maven transport failure cannot silently skip a test. To use
+the same verified SDKs locally, run `bash scripts/prepare-robolectric-sdk.sh <directory>`
+and set `STARLIT_ROBOLECTRIC_SDK_DIR` to that absolute directory before Gradle.
+
 Create the independent source tag `android-tv-v1.34.1` from the exact reviewed
 Dev commit. The workflow rejects nonmatching version tags, signs in an isolated
 job, compares the signing certificate with the original v1.34.0 certificate,

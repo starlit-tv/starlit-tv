@@ -160,6 +160,13 @@ compose.resources {
 tasks.withType<Test>().configureEach {
     // Robolectric runtime JAR downloads from repo1.maven.org are rate-limited on hosted CI.
     systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+    // CI verifies the exact instrumented framework JARs before starting the tests.
+    // Robolectric's local resolver then fails closed rather than downloading a missing SDK.
+    providers.environmentVariable("STARLIT_ROBOLECTRIC_SDK_DIR").orNull?.let {
+        systemProperty("robolectric.dependency.dir", it)
+        systemProperty("robolectric.offline", "true")
+        systemProperty("robolectric.usePreinstrumentedJars", "true")
+    }
     // Desktop tests mutate account/download preferences. A fixed test-data
     // directory leaks fixtures into later runs and makes repeat executions fail.
     // Allocate a fresh task-owned directory before launching each test worker;
