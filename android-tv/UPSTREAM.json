@@ -1,0 +1,36 @@
+{
+  "repository": "https://github.com/Beelzebub2/starlit",
+  "tag": "v1.34.0",
+  "commit": "aaee93c7cb3e2d8a55efef421c09d3825ef243f4",
+  "tree": "acf2a011d376a368d9601c69778b1467969508e6",
+  "license": "GPL-3.0",
+  "legacy_version_code": 13400,
+  "legacy_apk_sha256": "5050df079564aff4b9009e19a502441f3682ae5dbb84d1047e4d55343eaf69f1",
+  "original_runtime_tree_and_blob_ids": {
+    "tvApp/src": "5682de4ac3879512522bcede42620067f7804956",
+    "composeApp/src/androidFull": "8511151614bb848648102326d48d178943e05564",
+    "composeApp/src/androidFullHostTest": "bc9ca156d9ad3f9af232712c49d03e212d0772b3",
+    "composeApp/src/androidHostTest": "eda62d38dc58860306eaa1b28885541b2eb693ff",
+    "composeApp/src/androidMain": "60135dd69d1615ead8dd9ad05c2087dab806d621",
+    "composeApp/src/commonMain": "65e763e58c15b5d602df469ed6daede823afd830",
+    "composeApp/src/commonTest": "7375567af784722f6aeeb9d526aec59514c678db",
+    "composeApp/src/fullCommonMain": "fa261e1af4f7e8b2898c3f7b0af816658cd19f0f",
+    "composeApp/src/jvmSharedMain": "48db9fcacf2ff04a823b8a135014d1b21513e0b2",
+    "composeApp/src/jvmSharedTest": "cc6feeb5444d48f2423b18ebf3738d55dd3dd3b3",
+    "composeApp/libs": "6b460a25d7be8febc61c9b29aae344ddb83fbc16",
+    "composeApp/proguard-rules.pro": "476bfb80cedda3c449b61a0e6acfc1f8d112cf9b",
+    "gradle/libs.versions.toml": "67e071ed92716a3ff667883386757afb603ea033",
+    "gradle/wrapper/gradle-wrapper.jar": "1b33c55baabb587c669f562ae36f953de2481846",
+    "LICENSE": "e72bfddabc15be5718a7cc061ac10e47741d8219"
+  },
+  "legacy_apk_signer_certificate_sha256": "65bd08b30dac2fc824d39b820f0673a712fad87d7b9d9419914b551b219ba497",
+  "inherited_android_aar_sha256": {
+    "lib-decoder-av1-release.aar": "e4f929a8132fdd2e9f8f65ad731c5e27f9251eced72aab3138e4520ab0e13e5f",
+    "lib-decoder-ffmpeg-release.aar": "f85c2fb93afb397705afc59c9f8ea2deb3378356052efd93a5885133eba1f055",
+    "lib-decoder-mpegh-release.aar": "e21884ef2f0e88b97a6baa0442d3e63696d64fd6743c30675661501d9079b114",
+    "lib-exoplayer-release.aar": "5b4cf27f273c212b71e1413ec262fd0621f06ff327e6e14d32b7a09e437cf2bd",
+    "lib-nuvio-engine-android-0.1.6.aar": "66b049a3625bfdc39c3b5d25a0af9bbc127c530512617e9f57cd988c019d33d6",
+    "lib-ui-release.aar": "3ffdb5b0d11f2a1c2d2dab8ca628cd7d3242f14dd482bd70cd2b979007c9c07f",
+    "quickjs-kt-android-1.0.5-nuvio.aar": "7bbafcaf3c94feac4a329c9861f5ffc1bf470841a28a34c3c305f801cb7948ab"
+  }
+}
