@@ -13,7 +13,7 @@ test -s "$unsigned_apk"
 keystore="$RUNNER_TEMP/tv-smoke.jks"
 aligned="$RUNNER_TEMP/tv-smoke-aligned.apk"
 apk="$RUNNER_TEMP/tv-smoke-signed.apk"
-tools="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)"
+tools="$ANDROID_HOME/build-tools/36.0.0"
 keytool -genkeypair -noprompt -keyalg RSA -keysize 2048 -validity 1 \
   -alias tv-smoke -dname 'CN=Ephemeral TV CI' -keystore "$keystore" \
   -storepass ci-only-tv-test -keypass ci-only-tv-test

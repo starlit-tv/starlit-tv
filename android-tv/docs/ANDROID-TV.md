@@ -52,3 +52,10 @@ The imported native AARs are unchanged binaries from the original public GPL-3.0
 source release; their Git IDs and SHA-256 values are recorded in [UPSTREAM.json](../UPSTREAM.json).
 This source import does not claim to rebuild those prebuilt libraries from source.
 Retain the original upstream licensing and provenance when updating them.
+
+The CI jobs require the standard Ubuntu 24.04 runner's preinstalled API 37.0
+revision 2 and build tools 36.0.0. SDK license acceptance is not automated.
+The emulator job may install only the official emulator and API 36 Android TV
+x86_64 image through the provider's existing SDK license coverage. If an SDK
+component or existing license is unavailable, the workflow stops; no new
+agreement is accepted and no preview is signed.

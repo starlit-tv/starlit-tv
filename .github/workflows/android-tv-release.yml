@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   metadata:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -42,7 +42,7 @@ jobs:
           MDBLIST_CLIENT_ID: ${{ vars.MDBLIST_CLIENT_ID }}
           TRAKT_REDIRECT_URI: ${{ vars.TRAKT_REDIRECT_URI }}
         run: |
-          node --test android-tv/scripts/release-version.test.mjs android-tv/scripts/tracking-provider-config.test.mjs
+          node --test android-tv/scripts/*.test.mjs
           node .github/security-check.mjs
           if [[ "$REF_TYPE" == tag ]]; then
             git merge-base --is-ancestor HEAD origin/Dev
@@ -54,7 +54,7 @@ jobs:
 
   debug:
     needs: metadata
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v6
@@ -65,9 +65,10 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
-          packages: 'platform-tools platforms;android-37.0 build-tools;36.0.0'
+          cache-read-only: true
+      - name: Require the exact preinstalled official Android SDK
+        run: bash android-tv/scripts/require-sdk.sh
       - name: Build debug TV APK and run shared Android host tests
         working-directory: android-tv
         run: >-
@@ -88,11 +89,11 @@ jobs:
           name: android-tv-host-test-reports
           path: android-tv/composeApp/build/reports/tests/
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: 1
 
   optimized:
     needs: metadata
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v6
@@ -103,9 +104,10 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
-          packages: 'platform-tools platforms;android-37.0 build-tools;36.0.0'
+          cache-read-only: true
+      - name: Require the exact preinstalled official Android SDK
+        run: bash android-tv/scripts/require-sdk.sh
       - name: Build optimized, unsigned Android TV APK
         working-directory: android-tv
         env:
@@ -148,7 +150,7 @@ jobs:
 
   emulator:
     needs: [metadata, optimized]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v6
@@ -167,17 +169,10 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Verify the provider's preinstalled SDK and license record
+        run: bash android-tv/scripts/require-sdk.sh
       - name: Anonymous TV emulator startup and remote navigation
-        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2 (2026-07-05)
-        with:
-          api-level: 36
-          target: android-tv
-          arch: x86_64
-          profile: tv_1080p
-          ram-size: 2048M
-          enable-hw-keyboard: true
-          emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: bash android-tv/scripts/tv-emulator-smoke.sh
+        run: bash android-tv/scripts/run-tv-emulator.sh
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
@@ -191,7 +186,7 @@ jobs:
     # Gradle/plugin, emulator, third-party actions, or project code runs here.
     if: github.ref_type == 'tag'
     needs: [metadata, debug, optimized, emulator]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/download-artifact@v8
@@ -247,7 +242,7 @@ jobs:
     needs: [metadata, sign]
     permissions:
       contents: write
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/download-artifact@v8
