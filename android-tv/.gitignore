@@ -1,0 +1,10 @@
+# Standalone Android TV build outputs and local-only configuration
+/local.properties
+/composeApp/Configuration/AccountServer.properties
+/.gradle/
+/.kotlin/
+**/build/
+!composeApp/src/**/kotlin/com/nuvio/app/core/build/
+!composeApp/src/**/kotlin/com/nuvio/app/core/build/**
+*.jks
+*.keystore
