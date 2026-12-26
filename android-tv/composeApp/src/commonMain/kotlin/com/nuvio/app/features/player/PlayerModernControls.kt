@@ -112,6 +112,7 @@ import com.nuvio.app.core.ui.NuvioLoadingIndicator
 import com.nuvio.app.core.ui.PlatformBackHandler
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.core.ui.nuvioTypeScale
+import com.nuvio.app.core.ui.requestFocusWhenPlaced
 import com.nuvio.app.core.ui.themePalette
 import kotlinx.coroutines.delay
 import nuvio.composeapp.generated.resources.*
@@ -205,18 +206,16 @@ internal fun BoxScope.PlayerModernControlsLayer(
         openMenu = null
         if (!isTelevision) return
         val trigger = if (menu == PlayerControlMenu.PlaybackOptions) optionsFocus else moreFocus
-        if (runCatching { trigger.requestFocus() }.isFailure) runCatching { moreFocus.requestFocus() }
+        if (!runCatching { trigger.requestFocus() }.getOrDefault(false)) runCatching { moreFocus.requestFocus() }
     }
     LaunchedEffect(showControls, isTelevision) {
         if (isTelevision && showControls) {
-            delay(32)
-            runCatching { playFocus.requestFocus() }
+            playFocus.requestFocusWhenPlaced()
         }
     }
     LaunchedEffect(openMenu, isTelevision) {
         if (isTelevision && openMenu != null) {
-            delay(32)
-            runCatching { menuFocus.requestFocus() }
+            menuFocus.requestFocusWhenPlaced()
         }
     }
     PlatformBackHandler(enabled = openMenu != null) { closeMenu() }

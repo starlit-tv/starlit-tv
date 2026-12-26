@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nuvio.app.core.ui.requestFocusWhenPlaced
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.isDesktop
 import com.nuvio.app.LocalTelevisionUi
@@ -103,7 +104,7 @@ internal fun PlayerScreenContent(args: PlayerScreenArgs) {
     val isTelevision = LocalTelevisionUi.current
     val tvPlayerFocus = remember { FocusRequester() }
     LaunchedEffect(isTelevision) {
-        if (isTelevision) runCatching { tvPlayerFocus.requestFocus() }
+        if (isTelevision) tvPlayerFocus.requestFocusWhenPlaced()
     }
     // When the controls fade out with a button focused, hand the remote back to the player
     // (open panels keep their own focus).

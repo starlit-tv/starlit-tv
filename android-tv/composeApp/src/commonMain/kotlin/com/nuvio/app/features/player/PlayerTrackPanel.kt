@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.sp
 import com.nuvio.app.LocalTelevisionUi
 import com.nuvio.app.core.ui.PlatformBackHandler
 import com.nuvio.app.core.ui.nuvio
+import com.nuvio.app.core.ui.requestFocusWhenPlaced
 import com.nuvio.app.core.ui.withDuplicateSafeLazyKeys
 import com.nuvio.app.isDesktop
 import kotlinx.coroutines.delay
@@ -1137,7 +1138,7 @@ private fun FocusSelectedRowOnOpen(
         if (selectedPosition >= 0) listState.scrollItemIntoViewIfNeeded(selectedPosition)
         if (!requestFocus || !television) return@LaunchedEffect
         delay(60)
-        runCatching { focusRequester.requestFocus() }
+        focusRequester.requestFocusWhenPlaced()
     }
 }
 

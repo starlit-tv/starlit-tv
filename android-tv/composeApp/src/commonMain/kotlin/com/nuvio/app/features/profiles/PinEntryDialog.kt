@@ -53,7 +53,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -90,6 +89,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.LocalTelevisionUi
 import com.nuvio.app.core.ui.NuvioAsyncImage as AsyncImage
+import com.nuvio.app.core.ui.requestFocusWhenPlaced
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.*
@@ -257,13 +257,11 @@ internal fun PinEntryContent(
             .then(keyEvents)
             .testTag("pin-entry-dialog"),
     ) {
-        LaunchedEffect(television) {
+        LaunchedEffect(television, isVerifying) {
+            // Keys are disabled while a PIN is checked, which takes focus off them; a wrong PIN starts over.
+            if (isVerifying) return@LaunchedEffect
             // TV remotes need a focused key to start from; keyboards and touch type into the container.
-            val target = if (television) firstKeyFocus else containerFocus
-            if (runCatching { target.requestFocus() }.isFailure) {
-                withFrameNanos { }
-                runCatching { target.requestFocus() }
-            }
+            (if (television) firstKeyFocus else containerFocus).requestFocusWhenPlaced()
         }
         when {
             television -> PinTelevisionLayout(

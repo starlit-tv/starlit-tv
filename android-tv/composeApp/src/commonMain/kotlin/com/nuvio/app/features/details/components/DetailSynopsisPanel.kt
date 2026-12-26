@@ -54,6 +54,7 @@ import com.nuvio.app.core.ui.NuvioCompactActionTone
 import com.nuvio.app.core.ui.NuvioIconActionButton
 import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.nuvio
+import com.nuvio.app.core.ui.requestFocusWhenPlaced
 import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.details.formatRuntimeForDisplay
 import nuvio.composeapp.generated.resources.Res
@@ -120,7 +121,7 @@ internal fun DetailSynopsisPanel(
         onDismissRequest = onDismiss,
         properties = PopupProperties(focusable = true),
     ) {
-        LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
+        LaunchedEffect(Unit) { focusRequester.requestFocusWhenPlaced() }
         Box(
             modifier = Modifier
                 .fillMaxSize()

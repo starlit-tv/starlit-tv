@@ -1,5 +1,6 @@
 package com.nuvio.app
 
+import android.app.Activity
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowChoreographer
+import org.robolectric.shadows.ShadowDialog
 import java.io.File
 import java.time.Duration
 import java.util.concurrent.TimeUnit
@@ -66,6 +68,7 @@ internal fun signInForTest(
     anonymous: Boolean,
     profiles: List<Pair<Int, String>>,
     backendUrl: String = "http://127.0.0.1:9",
+    pinProtected: Set<Int> = emptySet(),
 ): String {
     val context = ApplicationProvider.getApplicationContext<Context>()
     // The account client keeps its session in settings that a manifest entry sets up in the real app.
@@ -86,7 +89,8 @@ internal fun signInForTest(
     )
     runBlocking { SupabaseProvider.reset() }
     val payload = profiles.joinToString(",", "[", "]") { (index, name) ->
-        """{"id":"p$index","user_id":"$userId","profile_index":$index,"name":"$name","avatar_color_hex":"#1E88E5"}"""
+        """{"id":"p$index","user_id":"$userId","profile_index":$index,"name":"$name",""" +
+            """"avatar_color_hex":"#1E88E5","pin_enabled":${index in pinProtected}}"""
     }
     context.getSharedPreferences("nuvio_profile_cache", Context.MODE_PRIVATE).edit()
         .putString("profile_payload", """{"userId":"$userId","activeProfileIndex":1,"profiles":$payload}""")
@@ -141,7 +145,7 @@ internal class TelevisionTestDriver : AutoCloseable {
             shadowOf(Looper.getMainLooper()).idleFor(FRAME_MS, TimeUnit.MILLISECONDS)
             // Robolectric has no display, so nothing else triggers the pass that places new content.
             scenario.onActivity { activity ->
-                composeRoots(activity.window.decorView).forEach { it.measureAndLayoutForTest() }
+                composeRoots(topWindow(activity)).forEach { it.measureAndLayoutForTest() }
             }
         }
     }
@@ -167,7 +171,7 @@ internal class TelevisionTestDriver : AutoCloseable {
 
     fun pressWithoutSettling(code: Int) {
         scenario.onActivity { activity ->
-            val root = activity.window.decorView
+            val root = topWindow(activity)
             val handled = root.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
             if (!handled) moveFocusLikeViewRootImpl(root, code)
             root.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
@@ -190,7 +194,7 @@ internal class TelevisionTestDriver : AutoCloseable {
 
     fun nodes(): List<SemanticsNode> = buildList {
         scenario.onActivity { activity ->
-            composeRoots(activity.window.decorView).forEach { addAll(it.semanticsOwner.getAllSemanticsNodes(true)) }
+            composeRoots(topWindow(activity)).forEach { addAll(it.semanticsOwner.getAllSemanticsNodes(true)) }
         }
     }
 
@@ -241,7 +245,7 @@ internal class TelevisionTestDriver : AutoCloseable {
     fun screenshot(): Bitmap {
         lateinit var bitmap: Bitmap
         scenario.onActivity { activity ->
-            val root = activity.window.decorView
+            val root = topWindow(activity)
             bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
             root.draw(Canvas(bitmap))
         }
@@ -256,6 +260,10 @@ internal class TelevisionTestDriver : AutoCloseable {
     override fun close() {
         if (::scenario.isInitialized) scenario.close()
     }
+
+    /** What a viewer sees and controls: an open dialog has a window of its own above the activity. */
+    private fun topWindow(activity: Activity): View =
+        ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }?.window?.decorView ?: activity.window.decorView
 
     private fun composeRoots(view: View): List<RootForTest> = buildList {
         if (view is RootForTest) add(view)

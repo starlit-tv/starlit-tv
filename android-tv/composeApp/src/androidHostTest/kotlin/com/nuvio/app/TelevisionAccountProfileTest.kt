@@ -53,6 +53,7 @@ class TelevisionAccountProfileTest {
             anonymous = false,
             profiles = listOf(1 to "Alex", 2 to "Sam", 3 to "Kids"),
             backendUrl = server.url("/").toString().trimEnd('/'),
+            pinProtected = setOf(3),
         )
     }
 
@@ -140,6 +141,35 @@ class TelevisionAccountProfileTest {
         tv.awaitFocusOn(opened)
 
         assertRapidSwitchingIsSafe()
+    }
+
+    @Test
+    fun wrongPinLeavesTheRemoteOnTheKeypad() {
+        var pinIsRight = false
+        reply = { path ->
+            when {
+                path.endsWith("sync_pull_profiles") -> json(profiles)
+                path.endsWith("verify_profile_pin") -> json("""[{"unlocked":$pinIsRight}]""")
+                else -> json("[]")
+            }
+        }
+        tv.launch()
+        tv.awaitFocusOn("Alex")
+        tv.press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT)
+        tv.awaitFocusOn("Kids")
+        tv.press(KeyEvent.KEYCODE_DPAD_CENTER)
+        tv.awaitFocusOn("5")
+        tv.capture("account-pin")
+
+        repeat(4) { tv.press(KeyEvent.KEYCODE_DPAD_CENTER) }
+        tv.awaitText("Incorrect PIN")
+        tv.awaitFocusOn("5")
+        tv.capture("account-wrong-pin")
+
+        pinIsRight = true
+        repeat(4) { tv.press(KeyEvent.KEYCODE_DPAD_CENTER) }
+        tv.awaitText("Library")
+        assertEquals(emptyList(), uncaught.map { it.stackTraceToString().take(3_000) })
     }
 
     @Test

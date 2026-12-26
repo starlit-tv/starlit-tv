@@ -100,7 +100,7 @@ fun NuvioContextMenu(
         properties = PopupProperties(focusable = true),
     ) {
         LaunchedEffect(Unit) {
-            if (firstEnabledIndex >= 0) runCatching { firstItemFocus.requestFocus() }
+            if (firstEnabledIndex >= 0) firstItemFocus.requestFocusWhenPlaced()
         }
         Column(
             modifier = modifier

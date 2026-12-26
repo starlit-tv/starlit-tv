@@ -19,8 +19,9 @@ The previous signed APK has version code 13400. Independent Android TV releases 
 Existing TV installations can update in-place only if the certificate is unchanged.
 
 This is an Android TV developer preview. Actual television playback, account sync and remote
-navigation require hardware acceptance. TV-specific focus/navigation and the shared phone-first
-details/player flows retain their previous limitations; Fire OS is unverified.
+navigation require hardware acceptance. Host tests drive the profile picker, tabs, details and
+sources by remote and check that the focused control is outlined; the shared player flow retains
+its previous limitations, and Fire OS is unverified.
 The TV package intentionally disables the phone updater. Android TV APKs cannot be installed on
 Samsung Tizen or LG webOS, whose existing builds/releases are independent.
 
