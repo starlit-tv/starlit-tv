@@ -3,6 +3,7 @@ package com.nuvio.app.features.plugins
 import com.nuvio.app.core.auth.LocalSettingsImport
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
+import com.nuvio.app.core.concurrent.appBackgroundScope
 import com.nuvio.app.core.network.ServerConfigurationRepository
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.network.SupabaseProvider
@@ -20,14 +21,12 @@ import io.github.jan.supabase.postgrest.rpc
 import kotlinx.atomicfu.atomic
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -80,7 +79,7 @@ private data class LoadedPluginState(
 )
 
 actual object PluginRepository {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope = appBackgroundScope()
     private val log = Logger.withTag("PluginRepository")
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 

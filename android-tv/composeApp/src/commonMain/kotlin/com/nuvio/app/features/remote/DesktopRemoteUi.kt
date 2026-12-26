@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.nuvio.app.core.ui.nuvio
+import com.nuvio.app.core.ui.televisionFocusRing
 import com.nuvio.app.isDesktop
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -144,6 +145,7 @@ internal fun DesktopRemoteDialogs(
     }
     if (!desktopLayout && targetChoice != null) {
         AlertDialog(
+            modifier = Modifier.televisionFocusRing(),
             onDismissRequest = { StarlitRemoteHandoff.pendingDeviceChoice.value = null },
             title = { Text(stringResource(Res.string.remote_handoff_choose_target)) },
             confirmButton = {

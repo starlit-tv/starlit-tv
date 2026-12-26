@@ -52,6 +52,7 @@ import com.nuvio.app.core.ui.NuvioStatusModal
 import com.nuvio.app.core.ui.dismissNuvioBottomSheet
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.core.ui.SurfaceEdge
+import com.nuvio.app.core.ui.televisionFocusRing
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_cancel
@@ -154,6 +155,7 @@ private fun AppIconPickerDialog(
     BasicAlertDialog(onDismissRequest = onDismiss) {
         Surface(
             modifier = Modifier
+                .televisionFocusRing()
                 .fillMaxWidth()
                 .widthIn(max = tokens.components.dialogMaxWidth),
             shape = tokens.shapes.dialog,

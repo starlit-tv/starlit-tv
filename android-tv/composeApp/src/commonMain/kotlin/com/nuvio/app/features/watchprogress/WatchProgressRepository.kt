@@ -3,6 +3,7 @@ package com.nuvio.app.features.watchprogress
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
+import com.nuvio.app.core.concurrent.appBackgroundScope
 import com.nuvio.app.core.tracking.ensureTrackingProvidersRegistered
 import com.nuvio.app.features.addons.AddonManifest
 import com.nuvio.app.features.addons.AddonRepository
@@ -238,7 +239,7 @@ internal class RemoteProgressWriteDeduplicator(
 }
 
 object WatchProgressRepository {
-    private val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val syncScope = appBackgroundScope()
     private val accountScopeLock = SynchronizedObject()
     private var accountScopeJob: Job = SupervisorJob()
     private var accountScope = CoroutineScope(accountScopeJob + Dispatchers.Default)

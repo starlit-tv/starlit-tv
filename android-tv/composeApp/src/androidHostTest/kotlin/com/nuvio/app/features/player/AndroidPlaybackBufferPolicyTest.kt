@@ -14,9 +14,10 @@ class AndroidPlaybackBufferPolicyTest {
         val torrent = androidPlaybackBufferPolicy(isLoopbackSource = true)
         assertEquals(DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_MS, normal.startMs)
         assertEquals(DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS, normal.afterRebufferMs)
-        assertEquals(8_000, torrent.startMs)
-        assertEquals(12_000, torrent.afterRebufferMs)
+        assertEquals(4_000, torrent.startMs)
+        assertEquals(8_000, torrent.afterRebufferMs)
         assertTrue(torrent.startMs > normal.startMs)
+        assertTrue(torrent.afterRebufferMs > torrent.startMs)
         assertTrue(torrent.afterRebufferMs > normal.afterRebufferMs)
         assertTrue(torrent.afterRebufferMs < DefaultLoadControl.DEFAULT_MAX_BUFFER_MS)
     }

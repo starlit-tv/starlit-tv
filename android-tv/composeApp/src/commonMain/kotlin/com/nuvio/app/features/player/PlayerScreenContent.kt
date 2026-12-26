@@ -103,7 +103,7 @@ internal fun PlayerScreenContent(args: PlayerScreenArgs) {
     val isTelevision = LocalTelevisionUi.current
     val tvPlayerFocus = remember { FocusRequester() }
     LaunchedEffect(isTelevision) {
-        if (isTelevision) tvPlayerFocus.requestFocus()
+        if (isTelevision) runCatching { tvPlayerFocus.requestFocus() }
     }
     // When the controls fade out with a button focused, hand the remote back to the player
     // (open panels keep their own focus).

@@ -8,6 +8,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.SystemBarStyle
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.nuvio.app.core.auth.AuthStorage
@@ -161,7 +167,15 @@ open class MainActivity : AppCompatActivity() {
 
         setContent {
             CompositionLocalProvider(LocalTelevisionUi provides televisionExperience) {
-                App()
+                // Building the app can take a slow television box seconds. Until something is drawn the
+                // window has no focus, and Android closes an unfocused app that a remote key is pressed
+                // on ("isn't responding"), so an empty frame goes first.
+                var windowDrawn by remember { mutableStateOf(!televisionExperience) }
+                LaunchedEffect(Unit) {
+                    repeat(2) { withFrameNanos { } }
+                    windowDrawn = true
+                }
+                if (windowDrawn) App()
             }
         }
     }

@@ -3,6 +3,7 @@ package com.nuvio.app.features.p2p
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
+import com.nuvio.app.core.concurrent.appBackgroundScope
 import com.nuvio.app.core.i18n.localizedP2pUnknownTorrentError
 import com.nuvio.engine.NuvioEngine
 import com.nuvio.engine.NuvioEngineConfig
@@ -13,12 +14,10 @@ import com.nuvio.engine.NuvioUploadMode
 import java.io.File
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -126,7 +125,7 @@ actual object P2pStreamingEngine {
     private val _cacheState = MutableStateFlow(P2pCacheUiState())
     actual val cacheState: StateFlow<P2pCacheUiState> = _cacheState.asStateFlow()
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = appBackgroundScope(Dispatchers.IO)
     private val lifecycleLock = Any()
     private val startMutex = Mutex()
     private val startRequests = P2pStartRequests()
@@ -151,6 +150,25 @@ actual object P2pStreamingEngine {
 
     fun initialize(context: Context) {
         appContext = context.applicationContext
+    }
+
+    actual fun prepare() {
+        P2pSettingsRepository.ensureLoaded()
+        if (!P2pSettingsRepository.isVisible || !P2pSettingsRepository.uiState.value.p2pEnabled) return
+        scope.launch {
+            // A stream that is starting or playing already owns the engine.
+            if (engine != null || !startMutex.tryLock()) return@launch
+            try {
+                ensureEngine()
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Exception) {
+                // Playback retries this and reports the failure where the viewer can act on it.
+                Log.w(TAG, "Could not start Nuvio Engine ahead of playback", error)
+            } finally {
+                startMutex.unlock()
+            }
+        }
     }
 
     actual suspend fun startStream(request: P2pStreamRequest): String = startRequests.run {
@@ -217,7 +235,7 @@ actual object P2pStreamingEngine {
         return try {
             phase.set("build_magnet")
             val canonicalHash = canonicalP2pInfoHash(request.infoHash)
-            val incomingTrackers = (DEFAULT_TRACKERS + request.trackers).filter(String::isNotBlank).distinct()
+            val incomingTrackers = orderedP2pTrackers(request.trackers, DEFAULT_TRACKERS)
             logPhase(requestSequence, startedAtMs, phase.get())
 
             phase.set("ensure_engine")

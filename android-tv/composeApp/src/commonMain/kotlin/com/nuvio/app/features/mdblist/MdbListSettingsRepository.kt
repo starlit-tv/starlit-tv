@@ -1,9 +1,7 @@
 package com.nuvio.app.features.mdblist
 
+import com.nuvio.app.core.concurrent.appBackgroundScope
 import com.nuvio.app.features.profiles.ProfileRepository
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -11,7 +9,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
 object MdbListSettingsRepository {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope = appBackgroundScope()
     private val _uiState = MutableStateFlow(MdbListSettings())
     val uiState: StateFlow<MdbListSettings> = combine(_uiState, MdbListTracker.auth.state) { settings, auth ->
         settings.withAccount(auth, ProfileRepository.activeProfileId)

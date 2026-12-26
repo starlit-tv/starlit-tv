@@ -1,22 +1,20 @@
 package com.nuvio.app.features.mdblist
 
 import com.nuvio.app.core.build.AppVersionConfig
+import com.nuvio.app.core.concurrent.appBackgroundScope
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.tracking.TrackingAuthProvider
 import com.nuvio.app.features.tracking.TrackingCapability
 import com.nuvio.app.features.tracking.TrackingProviderDescriptor
 import com.nuvio.app.features.tracking.TrackingProviderId
 import com.nuvio.app.features.tracking.TrackingProviderRegistry
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 object MdbListTracker : TrackingAuthProvider {
-    private val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val coroutineScope = appBackgroundScope()
     private val activeProfile = MutableStateFlow(ProfileRepository.activeProfileId)
     internal val store = MdbListAuthStore(PlatformMdbListAuthPersistence, activeProfile.value)
     private val configuration = MdbListConfiguration(MdbListConfig.CLIENT_ID, AppVersionConfig.VERSION_NAME)

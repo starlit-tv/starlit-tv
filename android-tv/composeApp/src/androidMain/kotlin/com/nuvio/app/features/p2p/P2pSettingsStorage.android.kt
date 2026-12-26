@@ -2,6 +2,7 @@ package com.nuvio.app.features.p2p
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.nuvio.app.AndroidTelevisionRuntime
 import com.nuvio.app.core.storage.ProfileScopedKey
 
 internal actual object P2pSettingsStorage {
@@ -38,6 +39,10 @@ internal actual object P2pSettingsStorage {
     actual fun saveHideTorrentStats(enabled: Boolean) {
         saveBoolean(hideTorrentStatsKey, enabled)
     }
+
+    // A television runs on mains power, so it can afford more peer connections than a phone.
+    actual val defaultTorrentProfile: P2pTorrentProfile
+        get() = if (AndroidTelevisionRuntime.active) P2pTorrentProfile.FAST else P2pTorrentProfile.BALANCED
 
     actual fun loadTorrentProfile(): String? = loadString(torrentProfileKey)
 

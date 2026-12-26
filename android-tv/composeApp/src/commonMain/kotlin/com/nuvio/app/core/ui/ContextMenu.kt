@@ -104,6 +104,7 @@ fun NuvioContextMenu(
         }
         Column(
             modifier = modifier
+                .televisionFocusRing()
                 .width(300.dp)
                 .shadow(elevation = tokens.elevation.overlay, shape = menuShape)
                 .clip(menuShape)

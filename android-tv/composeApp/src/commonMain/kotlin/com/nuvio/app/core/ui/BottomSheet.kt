@@ -70,6 +70,7 @@ fun NuvioModalBottomSheet(
             CompositionLocalProvider(LocalBottomInsetsConsumed provides true) {
                 Column(
                     modifier = modifier
+                        .televisionFocusRing()
                         .padding(NuvioTokens.Space.s10)
                         .clip(SheetShape)
                         .background(containerColor)

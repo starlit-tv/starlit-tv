@@ -3,18 +3,17 @@ package com.nuvio.app.features.downloads
 import android.app.job.JobParameters
 import android.app.job.JobService
 import androidx.annotation.RequiresApi
-import kotlinx.coroutines.CoroutineScope
+import com.nuvio.app.core.concurrent.appBackgroundScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 
 @RequiresApi(34)
 class DownloadsTransferJobService : JobService() {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val scope = appBackgroundScope(Dispatchers.Main.immediate)
     private val runs = mutableMapOf<String, Job>()
 
     override fun onStartJob(params: JobParameters): Boolean = startTransfer(params)

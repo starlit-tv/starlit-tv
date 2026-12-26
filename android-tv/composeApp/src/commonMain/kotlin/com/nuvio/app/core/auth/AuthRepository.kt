@@ -1,6 +1,7 @@
 package com.nuvio.app.core.auth
 
 import co.touchlab.kermit.Logger
+import com.nuvio.app.core.concurrent.appBackgroundScope
 import com.nuvio.app.core.network.SupabaseProvider
 import com.nuvio.app.core.network.ServerConfigurationRepository
 import com.nuvio.app.core.storage.AnonymousWorkspaceStorage
@@ -17,11 +18,8 @@ import io.github.jan.supabase.functions.functions
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -38,7 +36,7 @@ data class GoogleLinkFeedback(val userId: String, val message: String, val compl
 
 object AuthRepository {
     private const val pendingAccountCleanupKey = "account_cleanup_required"
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope = appBackgroundScope()
     private val log = Logger.withTag("AuthRepository")
 
     private val _state = MutableStateFlow<AuthState>(AuthState.Loading)

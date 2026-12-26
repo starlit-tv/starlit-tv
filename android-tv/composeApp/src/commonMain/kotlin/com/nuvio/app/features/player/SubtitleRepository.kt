@@ -1,9 +1,8 @@
 package com.nuvio.app.features.player
 
-import kotlinx.coroutines.CoroutineScope
+import com.nuvio.app.core.concurrent.appBackgroundScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,7 +13,7 @@ import nuvio.composeapp.generated.resources.compose_player_no_subtitles_found
 import org.jetbrains.compose.resources.getString
 
 object SubtitleRepository {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val scope = appBackgroundScope(Dispatchers.Main.immediate)
 
     private val _addonSubtitles = MutableStateFlow<List<AddonSubtitle>>(emptyList())
     val addonSubtitles: StateFlow<List<AddonSubtitle>> = _addonSubtitles.asStateFlow()

@@ -40,7 +40,7 @@
         <activity
             android:name="com.starlit.tv.TelevisionActivity"
             android:exported="true"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboard|keyboardHidden|navigation|touchscreen|uiMode|density|fontScale|layoutDirection"
             android:screenOrientation="landscape"
             android:banner="@drawable/tv_banner"
             android:theme="@style/Theme.Nuvio.Splash">

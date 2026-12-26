@@ -76,7 +76,8 @@ fun DialogSurface(
             modifier = modifier
                 .fillMaxWidth()
                 .widthIn(max = tokens.components.dialogMaxWidth)
-                .semantics { if (title != null) paneTitle = title },
+                .semantics { if (title != null) paneTitle = title }
+                .televisionFocusRing(),
             shape = tokens.shapes.dialog,
             color = tokens.colors.surfaceDialog,
             contentColor = tokens.colors.textPrimary,

@@ -1,5 +1,7 @@
 package com.nuvio.app
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -47,6 +49,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,6 +58,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.nuvio.app.core.ui.nuvio
+import com.nuvio.app.core.ui.requestFocusWhenPlaced
+import com.nuvio.app.core.ui.withDuplicateSafeLazyKeys
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.home.HomeCatalogSection
 import com.nuvio.app.features.home.HomeRepository
@@ -88,7 +93,16 @@ internal fun TelevisionTabsDestination(
     onTabSelected: (AppScreenTab) -> Unit,
 ) {
     val tokens = MaterialTheme.nuvio
-    val initialFocus = remember { FocusRequester() }
+    val selectedTabFocus = remember { FocusRequester() }
+    // The card that opened the current page. Back returns the remote to it instead of to the menu.
+    var openedCard by rememberSaveable { mutableStateOf<String?>(null) }
+    val openedCardFocus = remember { FocusRequester() }
+    val cardFocus = remember(openedCardFocus) {
+        TelevisionCardFocus(
+            modifierFor = { card -> if (card == openedCard) Modifier.focusRequester(openedCardFocus) else Modifier },
+            onOpened = { card -> openedCard = card },
+        )
+    }
     val tabs = buildList {
         add(AppScreenTab.Home)
         add(AppScreenTab.Search)
@@ -97,7 +111,9 @@ internal fun TelevisionTabsDestination(
         add(AppScreenTab.Settings)
     }
     LaunchedEffect(rootRouteActive) {
-        if (rootRouteActive) initialFocus.requestFocus()
+        if (!rootRouteActive) return@LaunchedEffect
+        if (openedCard != null && openedCardFocus.requestFocusWhenPlaced()) return@LaunchedEffect
+        selectedTabFocus.requestFocusWhenPlaced()
     }
 
     Row(Modifier.fillMaxSize().background(tokens.colors.background)) {
@@ -113,7 +129,8 @@ internal fun TelevisionTabsDestination(
                 modifier = Modifier.fillMaxWidth().height(42.dp),
             )
             Spacer(Modifier.height(58.dp))
-            tabs.forEachIndexed { index, tab ->
+            tabs.forEach { tab ->
+                val selected = selectedTab == tab || (tab == AppScreenTab.Library && selectedTab == AppScreenTab.WatchLater)
                 TelevisionNavigationItem(
                     title = when (tab) {
                         AppScreenTab.Home -> stringResource(Res.string.compose_nav_home)
@@ -122,8 +139,8 @@ internal fun TelevisionTabsDestination(
                         AppScreenTab.MyAnimeList -> "MyAnimeList"
                         else -> stringResource(Res.string.compose_nav_settings)
                     },
-                    selected = selectedTab == tab || (tab == AppScreenTab.Library && selectedTab == AppScreenTab.WatchLater),
-                    icon = {
+                    selected = selected,
+                    icon = { tint ->
                         Icon(
                             imageVector = when (tab) {
                                 AppScreenTab.Home -> Icons.Default.Home
@@ -133,11 +150,15 @@ internal fun TelevisionTabsDestination(
                                 else -> Icons.Default.Settings
                             },
                             contentDescription = null,
+                            tint = tint,
                             modifier = Modifier.size(24.dp),
                         )
                     },
-                    modifier = if (index == 0) Modifier.focusRequester(initialFocus) else Modifier,
-                    onClick = { onTabSelected(tab) },
+                    modifier = if (selected) Modifier.focusRequester(selectedTabFocus) else Modifier,
+                    onClick = {
+                        openedCard = null
+                        onTabSelected(tab)
+                    },
                 )
                 Spacer(Modifier.height(8.dp))
             }
@@ -155,9 +176,10 @@ internal fun TelevisionTabsDestination(
                 AppScreenTab.Home -> TelevisionHome(
                     actions = actions,
                     loading = !initialHomeReady,
+                    cardFocus = cardFocus,
                 )
-                AppScreenTab.Search -> TelevisionSearch(actions.onPosterClick)
-                AppScreenTab.Library -> TelevisionLibrary(actions.onLibraryPosterClick)
+                AppScreenTab.Search -> TelevisionSearch(actions.onPosterClick, cardFocus)
+                AppScreenTab.Library -> TelevisionLibrary(actions.onLibraryPosterClick, cardFocus)
                 AppScreenTab.Settings -> {
                     var showAllSettings by rememberSaveable { mutableStateOf(false) }
                     if (showAllSettings) {
@@ -190,16 +212,23 @@ internal fun TelevisionTabsDestination(
     }
 }
 
+/** Remembers which card was opened, so focus can return to it when its page closes. */
+private class TelevisionCardFocus(
+    val modifierFor: (String) -> Modifier,
+    val onOpened: (String) -> Unit,
+)
+
 @Composable
 private fun TelevisionNavigationItem(
     title: String,
     selected: Boolean,
-    icon: @Composable () -> Unit,
+    icon: @Composable (tint: Color) -> Unit,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.nuvio.colors
     var focused by remember { mutableStateOf(false) }
+    val contentColor = if (focused) colors.onAccent else colors.textPrimary
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().height(58.dp).onFocusChanged { focused = it.isFocused },
@@ -216,20 +245,20 @@ private fun TelevisionNavigationItem(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            icon()
+            icon(contentColor)
             Text(
                 text = title,
                 fontSize = 16.sp,
                 fontWeight = if (focused || selected) FontWeight.SemiBold else FontWeight.Medium,
                 maxLines = 1,
-                color = if (focused) colors.onAccent else colors.textPrimary,
+                color = contentColor,
             )
         }
     }
 }
 
 @Composable
-private fun TelevisionHome(actions: AppTabActions, loading: Boolean) {
+private fun TelevisionHome(actions: AppTabActions, loading: Boolean, cardFocus: TelevisionCardFocus) {
     val state by HomeRepository.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(state.isLoading, state.sections, state.errorMessage) {
         if (!state.isLoading) actions.onInitialHomeContentRendered()
@@ -249,7 +278,16 @@ private fun TelevisionHome(actions: AppTabActions, loading: Boolean) {
             )
         }
         if (hero != null) {
-            item(key = "featured") { TelevisionHero(hero, onOpen = { actions.onPosterClick?.invoke(hero) }) }
+            item(key = "featured") {
+                TelevisionHero(
+                    item = hero,
+                    modifier = cardFocus.modifierFor("featured"),
+                    onOpen = {
+                        cardFocus.onOpened("featured")
+                        actions.onPosterClick?.invoke(hero)
+                    },
+                )
+            }
         }
         if (state.sections.isEmpty()) {
             item(key = "home-status") {
@@ -263,21 +301,20 @@ private fun TelevisionHome(actions: AppTabActions, loading: Boolean) {
             }
         }
         items(state.sections, key = { "catalog-${it.key}" }) { section ->
-            TelevisionMediaRow(section.title, section.items, onOpen = { actions.onPosterClick?.invoke(it) })
+            TelevisionMediaRow(section.key, section.title, section.items, cardFocus, onOpen = { actions.onPosterClick?.invoke(it) })
         }
     }
 }
 
 @Composable
-private fun TelevisionHero(item: MetaPreview, onOpen: () -> Unit) {
+private fun TelevisionHero(item: MetaPreview, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.nuvio.colors
     var focused by remember { mutableStateOf(false) }
     Surface(
         onClick = onOpen,
-        modifier = Modifier.fillMaxWidth().height(278.dp).onFocusChanged { focused = it.isFocused },
+        modifier = modifier.fillMaxWidth().height(278.dp).onFocusChanged { focused = it.isFocused },
         shape = RoundedCornerShape(18.dp),
         color = colors.background,
-        border = if (focused) BorderStroke(3.dp, colors.accent) else null,
     ) {
         Box(Modifier.fillMaxSize()) {
             val backdrop = item.banner ?: item.landscapePoster ?: item.poster
@@ -319,9 +356,15 @@ private fun TelevisionHero(item: MetaPreview, onOpen: () -> Unit) {
                 }
                 Text(
                     stringResource(Res.string.tv_view_details),
-                    color = if (focused) colors.accent else Color.White,
+                    color = if (focused) Color.Black else Color.White,
                     fontSize = 17.sp,
                     fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .background(
+                            if (focused) Color.White else Color.White.copy(alpha = .16f),
+                            RoundedCornerShape(10.dp),
+                        )
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
         }
@@ -329,8 +372,16 @@ private fun TelevisionHero(item: MetaPreview, onOpen: () -> Unit) {
 }
 
 @Composable
-private fun TelevisionMediaRow(title: String, items: List<MetaPreview>, onOpen: (MetaPreview) -> Unit) {
+private fun TelevisionMediaRow(
+    rowKey: String,
+    title: String,
+    items: List<MetaPreview>,
+    cardFocus: TelevisionCardFocus,
+    onOpen: (MetaPreview) -> Unit,
+) {
     if (items.isEmpty()) return
+    // Add-ons and tracking lists can repeat a title, and a repeated key ends the app.
+    val keyedItems = remember(items) { items.withDuplicateSafeLazyKeys { "${it.type}:${it.id}" } }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(
             text = title,
@@ -340,25 +391,42 @@ private fun TelevisionMediaRow(title: String, items: List<MetaPreview>, onOpen: 
         )
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(18.dp),
-            contentPadding = PaddingValues(end = 32.dp, bottom = 6.dp),
+            // Space for a focused poster to grow and for its ring.
+            contentPadding = PaddingValues(start = 8.dp, end = 32.dp, top = 10.dp, bottom = 12.dp),
         ) {
-            items(items, key = { "${it.type}:${it.id}" }) { item ->
-                TelevisionPoster(item = item, onOpen = { onOpen(item) })
+            items(keyedItems, key = { it.lazyKey }) { keyed ->
+                val card = "$rowKey/${keyed.lazyKey}"
+                TelevisionPoster(
+                    item = keyed.value,
+                    modifier = cardFocus.modifierFor(card),
+                    onOpen = {
+                        cardFocus.onOpened(card)
+                        onOpen(keyed.value)
+                    },
+                )
             }
         }
     }
 }
 
 @Composable
-private fun TelevisionPoster(item: MetaPreview, onOpen: () -> Unit) {
+private fun TelevisionPoster(item: MetaPreview, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.nuvio.colors
     var focused by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(if (focused) 1.05f else 1f, tween(120))
     Surface(
         onClick = onOpen,
-        modifier = Modifier.width(TvPosterWidth).height(274.dp).onFocusChanged { focused = it.isFocused },
+        modifier = modifier
+            .width(TvPosterWidth)
+            .height(274.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .onFocusChanged { focused = it.isFocused },
         shape = RoundedCornerShape(12.dp),
-        color = colors.background,
-        border = if (focused) BorderStroke(3.dp, colors.accent) else BorderStroke(1.dp, colors.textPrimary.copy(alpha = .12f)),
+        color = if (focused) colors.surfaceCard else colors.background,
+        border = BorderStroke(1.dp, colors.textPrimary.copy(alpha = .18f)),
     ) {
         Column {
             Box(Modifier.fillMaxWidth().height(224.dp).clip(RoundedCornerShape(topStart = 11.dp, topEnd = 11.dp))) {
@@ -387,7 +455,10 @@ private fun TelevisionPoster(item: MetaPreview, onOpen: () -> Unit) {
 }
 
 @Composable
-private fun TelevisionLibrary(onOpen: ((com.nuvio.app.features.library.LibraryItem) -> Unit)?) {
+private fun TelevisionLibrary(
+    onOpen: ((com.nuvio.app.features.library.LibraryItem) -> Unit)?,
+    cardFocus: TelevisionCardFocus,
+) {
     val state by LibraryRepository.uiState.collectAsStateWithLifecycle()
     val libraryTitle = stringResource(Res.string.tv_library_all)
     val sections = state.sections.ifEmpty {
@@ -404,10 +475,11 @@ private fun TelevisionLibrary(onOpen: ((com.nuvio.app.features.library.LibraryIt
         if (sections.isEmpty()) {
             item { TelevisionStatus(if (state.isLoading) stringResource(Res.string.tv_library_loading) else stringResource(Res.string.tv_library_empty)) }
         }
-        items(sections, key = { "library-${it.type}" }) { section ->
+        items(sections.withDuplicateSafeLazyKeys { it.type }, key = { "library-${it.lazyKey}" }) { keyed ->
+            val section = keyed.value
             val metadata = section.items.map { it.toMetaPreview() }
             val libraryByKey = section.items.associateBy { "${it.type}:${it.id}" }
-            TelevisionMediaRow(section.displayTitle, metadata) { preview ->
+            TelevisionMediaRow("library-${keyed.lazyKey}", section.displayTitle, metadata, cardFocus) { preview ->
                 libraryByKey["${preview.type}:${preview.id}"]?.let { onOpen?.invoke(it) }
             }
         }
@@ -415,7 +487,7 @@ private fun TelevisionLibrary(onOpen: ((com.nuvio.app.features.library.LibraryIt
 }
 
 @Composable
-private fun TelevisionSearch(onOpen: ((MetaPreview) -> Unit)?) {
+private fun TelevisionSearch(onOpen: ((MetaPreview) -> Unit)?, cardFocus: TelevisionCardFocus) {
     var query by rememberSaveable { mutableStateOf("") }
     val addons by AddonRepository.uiState.collectAsStateWithLifecycle()
     val results by SearchRepository.uiState.collectAsStateWithLifecycle()
@@ -447,8 +519,9 @@ private fun TelevisionSearch(onOpen: ((MetaPreview) -> Unit)?) {
         } else if (results.sections.isEmpty()) {
             item { TelevisionStatus(if (results.isLoading) stringResource(Res.string.tv_search_loading) else stringResource(Res.string.tv_search_empty)) }
         }
-        items(results.sections, key = { "search-${it.key}" }) { section ->
-            TelevisionMediaRow(section.title, section.items, onOpen = { onOpen?.invoke(it) })
+        items(results.sections.withDuplicateSafeLazyKeys { it.key }, key = { "search-${it.lazyKey}" }) { keyed ->
+            val section = keyed.value
+            TelevisionMediaRow("search-${keyed.lazyKey}", section.title, section.items, cardFocus, onOpen = { onOpen?.invoke(it) })
         }
     }
 }
@@ -481,8 +554,7 @@ private fun TelevisionSettingsAction(title: String, subtitle: String, onClick: (
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
         shape = RoundedCornerShape(12.dp),
-        color = if (focused) colors.accent.copy(alpha = .30f) else colors.textPrimary.copy(alpha = .06f),
-        border = if (focused) BorderStroke(2.dp, colors.accent) else null,
+        color = if (focused) colors.accent.copy(alpha = .30f) else colors.textPrimary.copy(alpha = .10f),
     ) {
         Column(Modifier.padding(horizontal = 24.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(title, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = colors.textPrimary)

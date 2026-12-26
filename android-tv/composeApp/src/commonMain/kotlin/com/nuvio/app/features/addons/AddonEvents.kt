@@ -1,10 +1,8 @@
 package com.nuvio.app.features.addons
 
 import co.touchlab.kermit.Logger
+import com.nuvio.app.core.concurrent.appBackgroundScope
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
@@ -32,7 +30,7 @@ private const val LIBRARY_EVENT_VIDEOS_COUNT = 100
 private const val EVENT_TIMEOUT_MS = 10_000L
 
 object AddonEventDispatcher {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope = appBackgroundScope()
     private val log = Logger.withTag("AddonEvents")
     private val events = Channel<AddonEvent>(256)
     private val addonQueues = mutableMapOf<String, Channel<AddonDelivery>>()

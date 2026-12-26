@@ -120,7 +120,7 @@ object P2pSettingsRepository {
         hideTorrentStats = P2pSettingsStorage.loadHideTorrentStats() ?: false
         torrentProfile = P2pSettingsStorage.loadTorrentProfile()
             ?.let { stored -> P2pTorrentProfile.entries.firstOrNull { it.name == stored } }
-            ?: P2pTorrentProfile.BALANCED
+            ?: P2pSettingsStorage.defaultTorrentProfile
         cacheSize = P2pSettingsStorage.loadCacheSize()
             ?.let { stored -> P2pCacheSize.entries.firstOrNull { it.name == stored } }
             ?: P2pCacheSize.GB_2
@@ -145,6 +145,7 @@ internal expect object P2pSettingsStorage {
     fun saveEnableUpload(enabled: Boolean)
     fun loadHideTorrentStats(): Boolean?
     fun saveHideTorrentStats(enabled: Boolean)
+    val defaultTorrentProfile: P2pTorrentProfile
     fun loadTorrentProfile(): String?
     fun saveTorrentProfile(profile: String)
     fun loadCacheSize(): String?
@@ -168,6 +169,13 @@ internal fun canonicalP2pInfoHash(infoHash: String): String {
     }
     return canonical
 }
+
+/**
+ * A stream's own trackers are the ones known to have the torrent, so they are contacted before the
+ * general-purpose ones.
+ */
+internal fun orderedP2pTrackers(streamTrackers: List<String>, defaultTrackers: List<String>): List<String> =
+    (streamTrackers + defaultTrackers).filter(String::isNotBlank).distinct()
 
 internal fun buildP2pMagnetUri(infoHash: String, trackers: List<String>): String {
     val canonicalHash = canonicalP2pInfoHash(infoHash)
@@ -234,6 +242,12 @@ class P2pStreamingException(message: String) : Exception(message)
 expect object P2pStreamingEngine {
     val state: StateFlow<P2pStreamingState>
     val cacheState: StateFlow<P2pCacheUiState>
+
+    /**
+     * Starts the engine ahead of playback so it has already joined the peer network when a torrent
+     * is chosen. Does nothing until P2P is enabled, and never joins a torrent by itself.
+     */
+    fun prepare()
     suspend fun startStream(request: P2pStreamRequest): String
     suspend fun clearCache(): P2pCacheClearResult
     fun stopStream()

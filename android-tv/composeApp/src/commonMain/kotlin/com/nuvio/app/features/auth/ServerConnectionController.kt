@@ -1,6 +1,7 @@
 package com.nuvio.app.features.auth
 
 import com.nuvio.app.core.auth.AuthRepository
+import com.nuvio.app.core.concurrent.appBackgroundScope
 import com.nuvio.app.core.network.NetworkStatusRepository
 import com.nuvio.app.core.network.ServerConfiguration
 import com.nuvio.app.core.network.ServerConfigurationRepository
@@ -9,10 +10,7 @@ import com.nuvio.app.core.network.ServerDiscoveryFailure
 import com.nuvio.app.core.network.ServerDiscoveryService
 import com.nuvio.app.core.network.SupabaseProvider
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,7 +34,7 @@ data class ServerConnectionUiState(
 )
 
 object ServerConnectionController {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope = appBackgroundScope()
     private val _state = MutableStateFlow(ServerConnectionUiState())
     val state: StateFlow<ServerConnectionUiState> = _state.asStateFlow()
     private var discoveryJob: Job? = null

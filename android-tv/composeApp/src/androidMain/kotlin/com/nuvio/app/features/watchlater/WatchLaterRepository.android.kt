@@ -1,6 +1,7 @@
 package com.nuvio.app.features.watchlater
 
 import android.content.Context
+import com.nuvio.app.core.concurrent.appBackgroundScope
 import com.nuvio.app.core.storage.PlatformLocalAccountDataCleaner
 import com.nuvio.app.core.storage.ProfileScopedKey
 import com.nuvio.app.features.home.MetaPreview
@@ -25,7 +26,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 internal actual object WatchLaterRepository {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope = appBackgroundScope()
     private val mutation = Mutex()
     private val storage get() = checkNotNull(PlatformLocalAccountDataCleaner.appContext)
         .getSharedPreferences("nuvio_watch_later", Context.MODE_PRIVATE)

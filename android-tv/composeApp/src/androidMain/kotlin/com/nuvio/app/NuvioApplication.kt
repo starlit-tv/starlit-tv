@@ -30,7 +30,8 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
 
     override fun newImageLoader(context: android.content.Context): ImageLoader {
         return ImageLoader.Builder(context)
-            .crossfade(true)
+            // Fading every poster redraws whole rows for longer than a television GPU can keep smooth.
+            .crossfade(!AndroidTelevisionRuntime.active)
             .diskCachePolicy(CachePolicy.ENABLED)
             .memoryCachePolicy(CachePolicy.ENABLED)
             .components {

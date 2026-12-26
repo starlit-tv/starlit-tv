@@ -1,5 +1,6 @@
 package com.nuvio.app.features.catalog
 
+import com.nuvio.app.core.concurrent.appBackgroundScope
 import com.nuvio.app.features.addons.AddonCatalog
 import com.nuvio.app.features.addons.buildAddonResourceUrl
 import com.nuvio.app.features.addons.fetchAddonResponseText
@@ -8,9 +9,6 @@ import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.stableKey
 import com.nuvio.app.features.profiles.KidsContentPolicy
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -30,7 +28,7 @@ data class CatalogPaginationState(
 )
 
 private val inflightMutex = Mutex()
-private val inflightRequestScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+private val inflightRequestScope = appBackgroundScope()
 private val inflightRequests = mutableMapOf<CatalogFetchKey, CompletableDeferred<String>>()
 
 private suspend fun deduplicatedHttpGetText(

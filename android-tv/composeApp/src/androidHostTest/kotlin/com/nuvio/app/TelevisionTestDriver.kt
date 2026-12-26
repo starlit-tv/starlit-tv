@@ -1,0 +1,205 @@
+package com.nuvio.app
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.os.Looper
+import android.view.KeyEvent
+import android.view.View
+import android.view.ViewGroup
+import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
+import com.nuvio.app.core.auth.AuthRepository
+import com.nuvio.app.core.auth.AuthState
+import com.nuvio.app.features.profiles.ProfileRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.robolectric.Shadows.shadowOf
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+/** Same entry point as com.starlit.tv.TelevisionActivity, which lives in the app module. */
+class TestTelevisionActivity : MainActivity() {
+    override val televisionExperience: Boolean = true
+}
+
+/**
+ * Starts from [userId]'s cached profiles. Repositories are process-wide, so this also replaces whatever
+ * an earlier test left signed in; a stored session would need a real token exchange.
+ */
+internal fun signInForTest(userId: String, anonymous: Boolean, profiles: List<Pair<Int, String>>): String {
+    val payload = profiles.joinToString(",", "[", "]") { (index, name) ->
+        """{"id":"p$index","user_id":"$userId","profile_index":$index,"name":"$name","avatar_color_hex":"#1E88E5"}"""
+    }
+    ApplicationProvider.getApplicationContext<Context>()
+        .getSharedPreferences("nuvio_profile_cache", Context.MODE_PRIVATE).edit()
+        .putString("profile_payload", """{"userId":"$userId","activeProfileIndex":1,"profiles":$payload}""")
+        .commit()
+    ProfileRepository.clearInMemory()
+    fun authField(name: String) = AuthRepository::class.java.getDeclaredField(name).apply { isAccessible = true }
+    authField("initialized").setBoolean(AuthRepository, true)
+    @Suppress("UNCHECKED_CAST")
+    (authField("_state").get(AuthRepository) as MutableStateFlow<AuthState>).value =
+        AuthState.Authenticated(userId = userId, email = null, isAnonymous = anonymous)
+    return payload
+}
+
+/**
+ * Drives the real television activity with remote-control key events. It deliberately avoids the
+ * Compose test rule: that replaces the UI dispatcher, which hides or invents threading failures.
+ */
+internal class TelevisionTestDriver : AutoCloseable {
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    lateinit var scenario: ActivityScenario<TestTelevisionActivity>
+        private set
+
+    fun launch() {
+        val component = ComponentName(context, TestTelevisionActivity::class.java)
+        shadowOf(context.packageManager).addOrUpdateActivity(
+            ActivityInfo().apply {
+                name = component.className
+                packageName = component.packageName
+                applicationInfo = context.applicationInfo
+                exported = true
+                theme = R.style.Theme_Nuvio
+            },
+        )
+        // Clickables refuse focus in touch mode, which is Robolectric's default and never a television's.
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        scenario = ActivityScenario.launch(Intent(context, TestTelevisionActivity::class.java))
+    }
+
+    /** Lets background work run for real while the main looper and frame clock advance. */
+    fun settle(millis: Long = 1_000) {
+        repeat((millis / STEP_MS).toInt().coerceAtLeast(1)) {
+            Thread.sleep(5)
+            shadowOf(Looper.getMainLooper()).idleFor(STEP_MS, TimeUnit.MILLISECONDS)
+            // Robolectric has no display, so nothing else triggers the pass that places new content.
+            scenario.onActivity { activity ->
+                composeRoots(activity.window.decorView).forEach { it.measureAndLayoutForTest() }
+            }
+        }
+    }
+
+    fun await(description: String, timeoutMs: Long = 15_000, condition: () -> Boolean) {
+        val deadline = System.nanoTime() + timeoutMs * 1_000_000
+        while (!condition()) {
+            check(System.nanoTime() < deadline) { "Timed out waiting for $description. On screen: ${texts()}" }
+            settle(STEP_MS)
+        }
+    }
+
+    fun awaitText(text: String) = await("\"$text\"") { text in texts() }
+
+    fun awaitFocusOn(text: String) = await("focus on \"$text\", not \"${focusedText()}\"") {
+        focusedText()?.contains(text) == true
+    }
+
+    fun press(vararg keyCodes: Int) = keyCodes.forEach { code ->
+        pressWithoutSettling(code)
+        settle(300)
+    }
+
+    fun pressWithoutSettling(code: Int) {
+        scenario.onActivity { activity ->
+            val root = activity.window.decorView
+            val handled = root.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
+            if (!handled) moveFocusLikeViewRootImpl(root, code)
+            root.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
+        }
+    }
+
+    /** ViewRootImpl gives an unhandled arrow key to focus navigation; dispatching to the view skips that. */
+    private fun moveFocusLikeViewRootImpl(root: View, keyCode: Int) {
+        val direction = when (keyCode) {
+            KeyEvent.KEYCODE_DPAD_UP -> View.FOCUS_UP
+            KeyEvent.KEYCODE_DPAD_DOWN -> View.FOCUS_DOWN
+            KeyEvent.KEYCODE_DPAD_LEFT -> View.FOCUS_LEFT
+            KeyEvent.KEYCODE_DPAD_RIGHT -> View.FOCUS_RIGHT
+            else -> return
+        }
+        val focused = root.findFocus()
+        if (focused == null) root.restoreDefaultFocus()
+        else focused.focusSearch(direction)?.takeIf { it !== focused }?.requestFocus(direction)
+    }
+
+    fun nodes(): List<SemanticsNode> = buildList {
+        scenario.onActivity { activity ->
+            composeRoots(activity.window.decorView).forEach { addAll(it.semanticsOwner.getAllSemanticsNodes(true)) }
+        }
+    }
+
+    fun texts(): List<String> = nodes().flatMap { node ->
+        node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+    }
+
+    /** Whatever a viewer would activate by pressing OK. */
+    fun focusedNode(): SemanticsNode? =
+        nodes().lastOrNull { it.config.getOrNull(SemanticsProperties.Focused) == true }
+
+    fun focusedText(): String? =
+        focusedNode()?.config?.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text }
+
+    /** Share of the outline just outside the focused control that is lit up in white, from 0 to 1. */
+    fun litOutlineAroundFocus(): Float {
+        val bounds = checkNotNull(focusedNode()) { "Nothing is focused. On screen: ${texts()}" }.boundsInRoot
+        val bitmap = screenshot()
+        val density = context.resources.displayMetrics.density
+        val samples = 40
+        fun lit(x: Float, y: Float): Boolean {
+            val pixel = bitmap.getPixel(x.toInt().coerceIn(0, bitmap.width - 1), y.toInt().coerceIn(0, bitmap.height - 1))
+            return Color.red(pixel) > 220 && Color.green(pixel) > 220 && Color.blue(pixel) > 220
+        }
+        // The ring's exact offset is a design choice; look through the band where it may be drawn.
+        val offsets = generateSequence(0f) { it + density / 2 }.takeWhile { it <= 8 * density }.toList()
+        val hits = (0 until samples).sumOf { index ->
+            val along = 0.2f + 0.6f * index / samples
+            val x = bounds.left + bounds.width * along
+            val y = bounds.top + bounds.height * along
+            listOf(
+                offsets.any { lit(x, bounds.top - it) },
+                offsets.any { lit(x, bounds.bottom + it) },
+                offsets.any { lit(bounds.left - it, y) },
+                offsets.any { lit(bounds.right + it, y) },
+            ).count { it }
+        }
+        return hits / (samples * 4f)
+    }
+
+    fun screenshot(): Bitmap {
+        lateinit var bitmap: Bitmap
+        scenario.onActivity { activity ->
+            val root = activity.window.decorView
+            bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+            root.draw(Canvas(bitmap))
+        }
+        return bitmap
+    }
+
+    fun capture(name: String): Bitmap = screenshot().also { bitmap ->
+        val file = File("build/television-capture/$name.png").apply { parentFile.mkdirs() }
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    override fun close() {
+        if (::scenario.isInitialized) scenario.close()
+    }
+
+    private fun composeRoots(view: View): List<RootForTest> = buildList {
+        if (view is RootForTest) add(view)
+        if (view is ViewGroup) for (index in 0 until view.childCount) addAll(composeRoots(view.getChildAt(index)))
+    }
+
+    private companion object {
+        const val STEP_MS = 50L
+    }
+}

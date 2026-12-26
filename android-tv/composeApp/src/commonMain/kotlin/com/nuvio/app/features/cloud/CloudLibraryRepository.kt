@@ -1,13 +1,11 @@
 package com.nuvio.app.features.cloud
 
+import com.nuvio.app.core.concurrent.appBackgroundScope
 import com.nuvio.app.features.debrid.DebridProviderCapability
 import com.nuvio.app.features.debrid.DebridProviders
 import com.nuvio.app.features.debrid.DebridServiceCredential
 import com.nuvio.app.features.debrid.DebridSettingsRepository
 import com.nuvio.app.features.debrid.supports
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -87,7 +85,7 @@ internal class CloudLibraryStore(
 }
 
 object CloudLibraryRepository {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope = appBackgroundScope()
     private val store = CloudLibraryStore(
         credentialsProvider = {
             DebridSettingsRepository.ensureLoaded()
