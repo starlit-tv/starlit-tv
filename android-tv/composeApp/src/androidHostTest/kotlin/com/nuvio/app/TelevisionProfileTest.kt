@@ -22,8 +22,15 @@ class TelevisionProfileTest {
     private val tv = TelevisionTestDriver()
 
     @Before
-    fun signInAsGuestWithThreeProfiles() {
-        signInForTest("guest", anonymous = true, listOf(1 to "Alex", 2 to "Sam", 3 to "Kids"))
+    fun signInAsGuestWithThreeProfiles() = signIn(diagnosticsAnswered = true)
+
+    private fun signIn(diagnosticsAnswered: Boolean) {
+        signInForTest(
+            userId = "guest",
+            anonymous = true,
+            profiles = listOf(1 to "Alex", 2 to "Sam", 3 to "Kids"),
+            diagnosticsAnswered = diagnosticsAnswered,
+        )
     }
 
     @After
@@ -55,6 +62,26 @@ class TelevisionProfileTest {
         assertNotNull(tv.focusedNode(), "Nothing is focused on the home screen")
         tv.capture("home")
         assertTrue(tv.litOutlineAroundFocus() > 0.9f, "The home screen does not show where the remote is")
+    }
+
+    /** On a new installation this question opens over the home screen right after a profile is chosen. */
+    @Test
+    fun firstRunQuestionIsAnsweredByRemote() {
+        signIn(diagnosticsAnswered = false)
+        openPicker()
+        tv.press(KeyEvent.KEYCODE_DPAD_CENTER)
+        tv.awaitText("Optional diagnostics")
+        tv.await("a focused control in the question") { tv.focusedNode() != null }
+        tv.settle(500)
+        tv.capture("first-run-question")
+        assertTrue(tv.litOutlineAroundFocus() > 0.9f, "The question does not show where the remote is")
+
+        repeat(4) { if (tv.focusedText() != "No thanks") tv.press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        if (tv.focusedText() != "No thanks") tv.press(KeyEvent.KEYCODE_DPAD_LEFT)
+        tv.awaitFocusOn("No thanks")
+        tv.press(KeyEvent.KEYCODE_DPAD_CENTER)
+        tv.awaitText("Library")
+        tv.awaitFocusOn("Home")
     }
 
     @Test

@@ -23,6 +23,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
+import com.nuvio.app.core.diagnostics.DiagnosticsConsent
+import com.nuvio.app.core.diagnostics.UsageDiagnostics
 import com.nuvio.app.core.network.ServerCapabilities
 import com.nuvio.app.core.network.ServerConfiguration
 import com.nuvio.app.core.network.ServerConfigurationRepository
@@ -34,6 +36,7 @@ import kotlinx.coroutines.runBlocking
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowChoreographer
 import org.robolectric.shadows.ShadowDialog
+import org.robolectric.util.ReflectionHelpers
 import java.io.File
 import java.time.Duration
 import java.util.concurrent.TimeUnit
@@ -69,6 +72,7 @@ internal fun signInForTest(
     profiles: List<Pair<Int, String>>,
     backendUrl: String = "http://127.0.0.1:9",
     pinProtected: Set<Int> = emptySet(),
+    diagnosticsAnswered: Boolean = true,
 ): String {
     val context = ApplicationProvider.getApplicationContext<Context>()
     // The account client keeps its session in settings that a manifest entry sets up in the real app.
@@ -98,6 +102,12 @@ internal fun signInForTest(
     ProfileRepository.clearInMemory()
     fun authField(name: String) = AuthRepository::class.java.getDeclaredField(name).apply { isAccessible = true }
     authField("initialized").setBoolean(AuthRepository, true)
+    // The first-run question covers the home screen until it is answered.
+    UsageDiagnostics.ensureLoaded()
+    @Suppress("UNCHECKED_CAST")
+    (UsageDiagnostics::class.java.getDeclaredField("_consent").apply { isAccessible = true }
+        .get(UsageDiagnostics) as MutableStateFlow<DiagnosticsConsent>).value =
+        if (diagnosticsAnswered) DiagnosticsConsent.Disabled else DiagnosticsConsent.Undecided
     @Suppress("UNCHECKED_CAST")
     (authField("_state").get(AuthRepository) as MutableStateFlow<AuthState>).value =
         AuthState.Authenticated(userId = userId, email = null, isAnonymous = anonymous)
@@ -262,8 +272,22 @@ internal class TelevisionTestDriver : AutoCloseable {
     }
 
     /** What a viewer sees and controls: an open dialog has a window of its own above the activity. */
-    private fun topWindow(activity: Activity): View =
-        ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }?.window?.decorView ?: activity.window.decorView
+    private fun topWindow(activity: Activity): View {
+        val dialog = ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }?.window?.decorView
+            ?: return activity.window.decorView
+        if (!dialog.hasWindowFocus()) giveWindowFocus(dialog)
+        return dialog
+    }
+
+    /** Android focuses a window when it opens; Robolectric does that for activities but not for dialogs. */
+    private fun giveWindowFocus(window: View) {
+        val viewRoot = View::class.java.getMethod("getViewRootImpl").invoke(window) ?: return
+        ReflectionHelpers.callInstanceMethod<Unit>(
+            viewRoot,
+            "windowFocusChanged",
+            ReflectionHelpers.ClassParameter.from(Boolean::class.javaPrimitiveType, true),
+        )
+    }
 
     private fun composeRoots(view: View): List<RootForTest> = buildList {
         if (view is RootForTest) add(view)
