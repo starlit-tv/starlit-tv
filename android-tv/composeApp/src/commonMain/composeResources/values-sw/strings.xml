@@ -2502,7 +2502,7 @@
     <string name="collections_editor_media_series_suffix">Mfululizo</string>
     <string name="cloud_library_playback_disabled">Maktaba ya wingu imezimwa.</string>
     <string name="settings_playback_introdb_invalid_api_key">Batili API Ufunguo au muunganisho haukufaulu</string>
-    <string name="addons_manifest_missing_field">Manifest missing \&quot;%1$s\&quot;</string>
+    <string name="addons_manifest_missing_field">Manifest missing &quot;%1$s&quot;</string>
     <string name="collections_editor_tmdb_collection_title_format">TMDB Mkusanyiko %1$s</string>
     <string name="collections_editor_tmdb_director_title_format">TMDB Mkurugenzi %1$s</string>
     <string name="collections_editor_tmdb_discover_title">TMDB Gundua</string>
@@ -3296,6 +3296,8 @@
     <string name="tv_settings_details_desc">Metadata na chaguo za maonyesho ya kipindi</string>
     <string name="tv_settings_downloads">Vipakuliwa</string>
     <string name="tv_settings_downloads_desc">Dhibiti midia iliyopakuliwa</string>
+    <string name="tv_settings_automatic_updates">Masasisho ya kiotomatiki</string>
+    <string name="tv_settings_automatic_updates_desc">Sakinisha matoleo mapya baada ya kuondoka kwenye programu</string>
     <string name="tv_settings_licenses">Leseni na mikopo</string>
     <string name="tv_settings_licenses_desc">Shukrani za chanzo huria</string>
     <string name="tv_settings_switch_profile">Badili wasifu</string>

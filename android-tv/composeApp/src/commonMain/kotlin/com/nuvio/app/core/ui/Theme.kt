@@ -1,5 +1,7 @@
 package com.nuvio.app.core.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalRippleConfiguration
@@ -22,6 +24,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.sp
+import com.nuvio.app.LocalTelevisionUi
 import com.nuvio.app.isDesktop
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.jetbrains_sans_bold
@@ -49,9 +52,10 @@ val MaterialTheme.appTheme: AppTheme
 private fun contentColorFor(background: Color): Color =
     if (background.luminance() > 0.5f) Color(0xFF111111) else Color(0xFFF5F7F8)
 
-private fun buildColorScheme(palette: ThemeColorPalette, amoled: Boolean = false): ColorScheme {
+private fun buildColorScheme(palette: ThemeColorPalette, amoled: Boolean, television: Boolean): ColorScheme {
     val background = if (amoled) Color.Black else palette.background
-    val border = Color(0xFF252A2A)
+    val shades = neutralShades(television)
+    val border = shades.border
     // Every role is set so no screen falls back to Material's purple-grey baseline palette.
     return darkColorScheme(
         primary = palette.secondary,
@@ -71,7 +75,7 @@ private fun buildColorScheme(palette: ThemeColorPalette, amoled: Boolean = false
         surface = palette.backgroundElevated,
         onSurface = Color(0xFFF5F7F8),
         surfaceVariant = palette.backgroundCard,
-        onSurfaceVariant = Color(0xFF969CA3),
+        onSurfaceVariant = shades.textMuted,
         surfaceDim = background,
         surfaceBright = palette.backgroundCard,
         surfaceContainerLowest = background,
@@ -253,6 +257,11 @@ private val NuvioRippleConfiguration = RippleConfiguration(
     color = Color.Black,
 )
 
+// A press must stay visible on dark surfaces when there is no finger on the control.
+private val TelevisionRippleConfiguration = RippleConfiguration(
+    color = Color.White,
+)
+
 private const val NuvioDesktopFontScale = 1.08f
 private const val NuvioDesktopBaseWidthDp = 1280f
 private const val NuvioDesktopBaseHeightDp = 820f
@@ -269,36 +278,46 @@ internal fun desktopUiScaleForWindow(widthDp: Float, heightDp: Float): Float {
     return rawScale.coerceIn(NuvioDesktopMinUiScale, NuvioDesktopMaxUiScale)
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun NuvioTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     appTheme: AppTheme = AppTheme.WHITE,
     amoled: Boolean = false,
     desktopUiScale: Float = NuvioDesktopMinUiScale,
+    televisionUiScale: Float = 1f,
     customThemeColors: CustomThemeColors = CustomThemeColors.Default,
     content: @Composable () -> Unit,
 ) {
-    val palette = remember(appTheme, customThemeColors) {
-        ThemeColors.getColorPalette(appTheme, customThemeColors)
+    val television = LocalTelevisionUi.current
+    val palette = remember(appTheme, customThemeColors, television) {
+        val selected = ThemeColors.getColorPalette(appTheme, customThemeColors)
+        if (television) selected.forTelevision() else selected
     }
-    val colorScheme = buildColorScheme(palette, amoled = amoled)
-    val tokens = defaultNuvioThemeTokens(palette, amoled = amoled, colorScheme = colorScheme)
+    val colorScheme = buildColorScheme(palette, amoled = amoled, television = television)
+    val tokens = defaultNuvioThemeTokens(
+        palette,
+        amoled = amoled,
+        colorScheme = colorScheme,
+        television = television,
+    )
 
     val density = LocalDensity.current
-    val effectiveDesktopUiScale = if (isDesktop) {
-        desktopUiScale.coerceIn(NuvioDesktopMinUiScale, NuvioDesktopMaxUiScale)
-    } else {
-        NuvioDesktopMinUiScale
+    val uiScale = when {
+        isDesktop -> desktopUiScale.coerceIn(NuvioDesktopMinUiScale, NuvioDesktopMaxUiScale)
+        television -> televisionUiScale
+        else -> 1f
     }
     CompositionLocalProvider(
         LocalNuvioPlatformDensity provides density,
         LocalDensity provides Density(
-            density = density.density * effectiveDesktopUiScale,
+            density = density.density * uiScale,
             fontScale = if (isDesktop) NuvioDesktopFontScale else 1f,
         ),
         LocalNuvioThemeTokens provides tokens,
         LocalNuvioTypeScale provides NuvioTypeTokens,
-        LocalRippleConfiguration provides NuvioRippleConfiguration,
+        LocalBringIntoViewSpec provides if (television) TelevisionBringIntoViewSpec else LocalBringIntoViewSpec.current,
+        LocalRippleConfiguration provides if (television) TelevisionRippleConfiguration else NuvioRippleConfiguration,
         LocalAppTheme provides appTheme,
         LocalThemePalette provides palette,
     ) {

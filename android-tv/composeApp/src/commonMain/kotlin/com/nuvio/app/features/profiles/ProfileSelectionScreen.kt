@@ -3,6 +3,7 @@ package com.nuvio.app.features.profiles
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -10,7 +11,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -44,6 +47,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +57,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -62,10 +68,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nuvio.app.LocalTelevisionUi
 import com.nuvio.app.isDesktop
 import com.nuvio.app.core.ui.NuvioAsyncImage as AsyncImage
 import com.nuvio.app.core.ui.NuvioBackButton
 import com.nuvio.app.core.ui.NuvioToastHost
+import com.nuvio.app.core.ui.requestFocusWhenPlaced
 import com.nuvio.app.features.membership.CosmeticEntitlement
 import com.nuvio.app.features.settings.MemberBrandWordmark
 import kotlinx.coroutines.delay
@@ -89,6 +97,9 @@ fun ProfileSelectionScreen(
     var pinDialogProfile by remember { mutableStateOf<NuvioProfile?>(null) }
     var isEditMode by remember { mutableStateOf(false) }
     var hoveredProfileIndex by remember { mutableStateOf<Int?>(null) }
+
+    val television = LocalTelevisionUi.current
+    val initialFocus = remember { FocusRequester() }
 
     val titleAlpha = remember { Animatable(0f) }
     val titleOffset = remember { Animatable(20f) }
@@ -118,6 +129,14 @@ fun ProfileSelectionScreen(
         manageAlpha.animateTo(1f, tween(500))
     }
 
+    // A remote needs something highlighted before the first key press shows where it will go.
+    LaunchedEffect(television, contentVisible, interactionEnabled, profileState.profiles.isNotEmpty()) {
+        if (!television || !contentVisible || !interactionEnabled || profileState.profiles.isEmpty()) {
+            return@LaunchedEffect
+        }
+        initialFocus.requestFocusWhenPlaced()
+    }
+
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val backgroundProfile = profileState.activeProfile ?: profileState.profiles.firstOrNull()
     val hoveredProfileColor = remember(profileState.profiles, hoveredProfileIndex) {
@@ -144,6 +163,11 @@ fun ProfileSelectionScreen(
             hoveredProfileIndex.takeUnless { it == profile.profileIndex }
         }
     }
+
+    val initialProfileIndex = profileState.activeProfile?.profileIndex
+        ?: profileState.profiles.firstOrNull()?.profileIndex
+    fun initialFocusModifier(profile: NuvioProfile): Modifier =
+        if (profile.profileIndex == initialProfileIndex) Modifier.focusRequester(initialFocus) else Modifier
 
     BoxWithConstraints(
         modifier = modifier
@@ -216,13 +240,15 @@ fun ProfileSelectionScreen(
                         Row(
                             modifier = Modifier
                                 .horizontalScroll(rememberScrollState())
-                                .padding(horizontal = 4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(20.dp),
+                                // Room for the focused card to grow without being clipped by the scroller.
+                                .padding(horizontal = if (television) 16.dp else 4.dp, vertical = if (television) 16.dp else 0.dp),
+                            horizontalArrangement = Arrangement.spacedBy(if (television) 28.dp else 20.dp),
                         ) {
                             for (currentIndex in 0 until items) {
                                 if (currentIndex < profiles.size) {
                                     val profile = profiles[currentIndex]
                                     ProfileAvatarCard(
+                                        modifier = initialFocusModifier(profile),
                                         profile = profile,
                                         isEditMode = isEditMode,
                                         animDelay = currentIndex * 80,
@@ -260,6 +286,7 @@ fun ProfileSelectionScreen(
                                         if (currentIndex < profiles.size) {
                                             val profile = profiles[currentIndex]
                                             ProfileAvatarCard(
+                                                modifier = initialFocusModifier(profile),
                                                 profile = profile,
                                                 isEditMode = isEditMode,
                                                 animDelay = currentIndex * 80,
@@ -360,6 +387,7 @@ private fun ProfileAvatarCard(
     enabled: Boolean,
     onHoverChange: (Boolean) -> Unit,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val avatarColor = remember(profile.avatarColorHex) {
         parseHexColor(profile.avatarColorHex)
@@ -384,10 +412,9 @@ private fun ProfileAvatarCard(
     }
 
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
     val isHovered by interactionSource.collectIsHoveredAsState()
     val currentOnHoverChange = rememberUpdatedState(onHoverChange)
-    val pressScale = if (isPressed) 0.95f else 1f
+    val interactionScale by cardInteractionScale(interactionSource)
 
     LaunchedEffect(isHovered, profile.profileIndex) {
         if (isDesktop) {
@@ -405,12 +432,12 @@ private fun ProfileAvatarCard(
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
+        modifier = modifier
             .width(150.dp)
             .graphicsLayer {
                 alpha = animAlpha.value
-                scaleX = animScale.value * pressScale
-                scaleY = animScale.value * pressScale
+                scaleX = animScale.value * interactionScale
+                scaleY = animScale.value * interactionScale
                 translationY = animOffset.value
             }
             .clip(RoundedCornerShape(20.dp))
@@ -545,6 +572,21 @@ private fun ProfileAvatarCard(
     }
 }
 
+/** Lifts the card a remote is on, so the choice is obvious from across the room. */
+@Composable
+private fun cardInteractionScale(interactionSource: InteractionSource): State<Float> {
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val isFocused by interactionSource.collectIsFocusedAsState()
+    return animateFloatAsState(
+        targetValue = when {
+            isPressed -> 0.95f
+            isFocused && LocalTelevisionUi.current -> 1.1f
+            else -> 1f
+        },
+        animationSpec = tween(120),
+    )
+}
+
 @Composable
 private fun AddProfileCard(
     animDelay: Int,
@@ -563,8 +605,7 @@ private fun AddProfileCard(
     }
 
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val pressScale = if (isPressed) 0.95f else 1f
+    val interactionScale by cardInteractionScale(interactionSource)
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -572,8 +613,8 @@ private fun AddProfileCard(
             .width(150.dp)
             .graphicsLayer {
                 alpha = animAlpha.value
-                scaleX = animScale.value * pressScale
-                scaleY = animScale.value * pressScale
+                scaleX = animScale.value * interactionScale
+                scaleY = animScale.value * interactionScale
                 translationY = animOffset.value
             }
             .clip(RoundedCornerShape(20.dp))

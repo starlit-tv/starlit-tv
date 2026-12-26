@@ -25,6 +25,15 @@ printf 'no\n' | "$manager/avdmanager" create avd --name starlit-ci-tv \
     > "$RUNNER_TEMP/starlit-tv-emulator.log" 2>&1 &
 emulator_pid=$!
 cleanup() {
+    status=$?
+    if [[ "$status" != 0 ]]; then
+        # Without this, an emulator that never comes up leaves no trace of why.
+        kill -0 "$emulator_pid" 2>/dev/null && echo 'The emulator is still running.' || echo 'The emulator has exited.'
+        "$sdk/platform-tools/adb" devices || true
+        echo '::group::Emulator log'
+        tail -n 200 "$RUNNER_TEMP/starlit-tv-emulator.log" || true
+        echo '::endgroup::'
+    fi
     "$sdk/platform-tools/adb" -s "$ANDROID_SERIAL" emu kill >/dev/null 2>&1 || true
     kill "$emulator_pid" 2>/dev/null || true
     wait "$emulator_pid" 2>/dev/null || true

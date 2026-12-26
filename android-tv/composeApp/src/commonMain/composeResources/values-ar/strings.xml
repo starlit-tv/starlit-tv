@@ -2377,6 +2377,8 @@
     <string name="tv_settings_details_desc">البيانات الوصفية وخيارات عرض الحلقة</string>
     <string name="tv_settings_downloads">التنزيلات</string>
     <string name="tv_settings_downloads_desc">إدارة الوسائط التي تم تنزيلها</string>
+    <string name="tv_settings_automatic_updates">التحديثات التلقائية</string>
+    <string name="tv_settings_automatic_updates_desc">تثبيت الإصدارات الجديدة بعد مغادرة التطبيق</string>
     <string name="tv_settings_licenses">التراخيص والاعتمادات</string>
     <string name="tv_settings_licenses_desc">إقرارات مفتوحة المصدر</string>
     <string name="tv_settings_switch_profile">تبديل الملف الشخصي</string>

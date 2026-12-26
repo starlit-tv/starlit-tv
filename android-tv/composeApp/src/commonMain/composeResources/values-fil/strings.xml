@@ -2535,7 +2535,7 @@ Ang</string>
     <string name="collections_editor_media_series_suffix">Serye</string>
     <string name="cloud_library_playback_disabled">Naka-disable ang Cloud library.</string>
     <string name="settings_playback_introdb_invalid_api_key">Di-wasto API Key o koneksyon ay nabigo</string>
-    <string name="addons_manifest_missing_field">Nawawala ang manifest na \&quot;%1$s\&quot;</string>
+    <string name="addons_manifest_missing_field">Nawawala ang manifest na &quot;%1$s&quot;</string>
     <string name="collections_editor_tmdb_collection_title_format">TMDB Koleksyon %1$s</string>
     <string name="collections_editor_tmdb_director_title_format">TMDB Direktor %1$s</string>
     <string name="collections_editor_tmdb_discover_title">TMDB Tuklasin</string>
@@ -3340,6 +3340,8 @@ Nagbalik ang</string>
     <string name="tv_settings_details_desc">Metadata at mga opsyon sa pagpapakita ng episode</string>
     <string name="tv_settings_downloads">Mga Download</string>
     <string name="tv_settings_downloads_desc">Pamahalaan ang na-download na media</string>
+    <string name="tv_settings_automatic_updates">Awtomatikong pag-update</string>
+    <string name="tv_settings_automatic_updates_desc">I-install ang mga bagong bersyon paglabas mo sa app</string>
     <string name="tv_settings_licenses">Mga lisensya at kredito</string>
     <string name="tv_settings_licenses_desc">Open-source na mga pagkilala</string>
     <string name="tv_settings_switch_profile">Lumipat ng profile</string>

@@ -1,6 +1,7 @@
 package com.nuvio.app.features.notifications
 
 import co.touchlab.kermit.Logger
+import com.nuvio.app.core.concurrent.appBackgroundScope
 import com.nuvio.app.core.deeplink.buildMetaDeepLinkUrl
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.details.MetaDetailsRepository
@@ -10,9 +11,6 @@ import com.nuvio.app.features.library.LibraryUiState
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.core.time.EpisodeReleaseDatePlatform
 import com.nuvio.app.features.watchprogress.CurrentDateProvider
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,7 +36,7 @@ object EpisodeReleaseNotificationsRepository {
     private const val testNotificationDelaySeconds = 1L
 
     private val log = Logger.withTag("EpisodeReleaseNotifications")
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope = appBackgroundScope()
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true

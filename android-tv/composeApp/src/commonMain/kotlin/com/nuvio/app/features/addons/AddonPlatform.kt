@@ -26,6 +26,9 @@ internal const val DefaultRawHttpResponseMaxBytes = 1024 * 1024
 
 expect suspend fun httpGetText(url: String, timeoutMillis: Long? = null): String
 
+/** What [url] answered last time, however long ago, or null if that was not kept. Never uses the network. */
+expect suspend fun httpGetStoredText(url: String): String?
+
 expect suspend fun httpPostJson(url: String, body: String): String
 
 expect suspend fun httpGetTextWithHeaders(

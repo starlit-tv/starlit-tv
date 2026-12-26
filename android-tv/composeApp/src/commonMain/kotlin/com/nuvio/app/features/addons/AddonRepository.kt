@@ -4,6 +4,7 @@ import com.nuvio.app.core.auth.LocalSettingsImport
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
 import co.touchlab.kermit.Logger
+import com.nuvio.app.core.concurrent.appBackgroundScope
 import com.nuvio.app.core.network.ServerConfigurationRepository
 import com.nuvio.app.core.network.SupabaseProvider
 import com.nuvio.app.core.sync.putSyncOriginClientId
@@ -13,14 +14,14 @@ import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.postgrest.rpc
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -58,7 +59,7 @@ private data class AddonPushItem(
 private const val ADDON_PUSH_DEBOUNCE_MS = 500L
 
 object AddonRepository {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope = appBackgroundScope()
     private val log = Logger.withTag("AddonRepository")
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val _uiState = MutableStateFlow(AddonsUiState())
@@ -108,6 +109,7 @@ object AddonRepository {
             },
         )
 
+        showStoredManifests()
         storedUrls.forEach { manifestUrl ->
             val existing = existingByUrl[manifestUrl]
             val addon = _uiState.value.addons.firstOrNull { it.manifestUrl == manifestUrl }
@@ -183,6 +185,7 @@ object AddonRepository {
                 },
             )
             persist()
+            showStoredManifests()
             urls.forEach { url ->
                 val existing = existingByUrl[url]
                 val addon = _uiState.value.addons.firstOrNull { it.manifestUrl == url }
@@ -470,6 +473,29 @@ object AddonRepository {
         }
         jobToStart?.start()
     }
+
+    /** Add-ons rarely change, so browsing starts with what they offered last time while they are asked again. */
+    private fun showStoredManifests() {
+        val waiting = _uiState.value.addons.filter { it.enabled && it.manifest == null }.map(ManagedAddon::manifestUrl)
+        if (waiting.isEmpty()) return
+        scope.launch {
+            val stored = waiting.map { manifestUrl ->
+                async { httpGetStoredText(manifestUrl)?.let { payload -> parseStoredManifest(manifestUrl, payload) } }
+            }.awaitAll().filterNotNull().associateBy(AddonManifest::transportUrl)
+            if (stored.isEmpty()) return@launch
+            // Together, because every change here makes the home screen plan its rows again.
+            _uiState.update { current ->
+                current.copy(
+                    addons = current.addons.map { addon ->
+                        if (addon.manifest == null) addon.copy(manifest = stored[addon.manifestUrl]) else addon
+                    },
+                )
+            }
+        }
+    }
+
+    private fun parseStoredManifest(manifestUrl: String, payload: String): AddonManifest? =
+        runCatching { AddonManifestParser.parse(manifestUrl = manifestUrl, payload = payload) }.getOrNull()
 
     private fun pushToServer() {
         if (isUsingPrimaryAddonsFromSecondaryProfile()) return

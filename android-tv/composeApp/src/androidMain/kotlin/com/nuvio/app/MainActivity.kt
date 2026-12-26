@@ -8,6 +8,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.SystemBarStyle
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.nuvio.app.core.auth.AuthStorage
@@ -75,6 +82,11 @@ import com.nuvio.app.features.watchprogress.ContinueWatchingEnrichmentStorage
 import com.nuvio.app.features.watchprogress.ContinueWatchingPreferencesStorage
 import com.nuvio.app.features.watchprogress.ResumePromptStorage
 import com.nuvio.app.features.watchprogress.WatchProgressStorage
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** The app is shown anyway when the window has not been given the focus by then. */
+private const val WINDOW_FOCUS_TIMEOUT_MS = 5_000L
 
 open class MainActivity : AppCompatActivity() {
     /** TV builds keep the same application/session bootstrap but use 10-foot navigation. */
@@ -161,7 +173,18 @@ open class MainActivity : AppCompatActivity() {
 
         setContent {
             CompositionLocalProvider(LocalTelevisionUi provides televisionExperience) {
-                App()
+                // Building the app can keep a slow television box busy for seconds. Android focuses the window
+                // only after its first frame, and closes an app without a focused window five seconds after a
+                // remote key is pressed ("isn't responding"). So an empty frame gets the focus first.
+                val windowInfo = LocalWindowInfo.current
+                var windowReady by remember { mutableStateOf(!televisionExperience) }
+                LaunchedEffect(Unit) {
+                    withTimeoutOrNull(WINDOW_FOCUS_TIMEOUT_MS) {
+                        snapshotFlow { windowInfo.isWindowFocused }.first { focused -> focused }
+                    }
+                    windowReady = true
+                }
+                if (windowReady) App()
             }
         }
     }

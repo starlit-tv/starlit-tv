@@ -1,13 +1,12 @@
 package com.nuvio.app.features.remote
 
+import com.nuvio.app.core.concurrent.appBackgroundScope
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -30,7 +29,7 @@ internal class AndroidStarlitTvPlaybackTransport : StarlitTvPlaybackTransport {
     override val supported = true
     private val root = "https://starlit.rrmtools.uk/tv/api/"
     private val siteOrigin = "https://starlit.rrmtools.uk"
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = appBackgroundScope(Dispatchers.IO)
     private val generation = AtomicLong()
     private val client = OkHttpClient.Builder()
         .connectTimeout(8, TimeUnit.SECONDS)

@@ -100,10 +100,11 @@ fun NuvioContextMenu(
         properties = PopupProperties(focusable = true),
     ) {
         LaunchedEffect(Unit) {
-            if (firstEnabledIndex >= 0) runCatching { firstItemFocus.requestFocus() }
+            if (firstEnabledIndex >= 0) firstItemFocus.requestFocusWhenPlaced()
         }
         Column(
             modifier = modifier
+                .televisionFocusRing()
                 .width(300.dp)
                 .shadow(elevation = tokens.elevation.overlay, shape = menuShape)
                 .clip(menuShape)

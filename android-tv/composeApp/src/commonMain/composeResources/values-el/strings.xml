@@ -2601,6 +2601,8 @@
     <string name="tv_settings_details_desc">Επιλογές εμφάνισης μεταδεδομένων και επεισοδίων</string>
     <string name="tv_settings_downloads">Λήψεις</string>
     <string name="tv_settings_downloads_desc">Διαχείριση πολυμέσων που έχετε λάβει</string>
+    <string name="tv_settings_automatic_updates">Αυτόματες ενημερώσεις</string>
+    <string name="tv_settings_automatic_updates_desc">Εγκατάσταση νέων εκδόσεων μετά την έξοδο από την εφαρμογή</string>
     <string name="tv_settings_licenses">Άδειες και πιστώσεις</string>
     <string name="tv_settings_licenses_desc">Ευχαριστίες ανοιχτού κώδικα</string>
     <string name="tv_settings_switch_profile">Αλλαγή προφίλ</string>

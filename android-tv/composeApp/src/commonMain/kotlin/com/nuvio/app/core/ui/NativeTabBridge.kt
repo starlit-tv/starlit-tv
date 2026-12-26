@@ -1,5 +1,6 @@
 package com.nuvio.app.core.ui
 
+import com.nuvio.app.core.concurrent.appBackgroundScope
 import com.nuvio.app.features.profiles.AvatarRepository
 import com.nuvio.app.features.profiles.AvatarCatalogItem
 import com.nuvio.app.features.profiles.MAX_PROFILES
@@ -8,10 +9,8 @@ import com.nuvio.app.features.profiles.PinVerifyResult
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.profiles.profileAvatarImageUrl
 import com.nuvio.app.features.profiles.showAlreadyActiveProfileToast
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -98,7 +97,7 @@ data class NativeProfileSwitcherState(
 )
 
 class NativeProfileSwitcherController {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val scope = appBackgroundScope(Dispatchers.Main)
     private val profileSelections = Channel<Int>(Channel.BUFFERED)
     private val manageProfileRequests = Channel<Unit>(Channel.BUFFERED)
     private var observationJob: Job? = null

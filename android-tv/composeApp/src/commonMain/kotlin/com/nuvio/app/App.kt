@@ -1,5 +1,6 @@
 package com.nuvio.app
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -20,6 +21,8 @@ import com.nuvio.app.core.ui.NuvioTheme
 import com.nuvio.app.core.ui.configurePlatformImageLoader
 import com.nuvio.app.core.ui.desktopUiScaleForWindow
 import com.nuvio.app.core.ui.platformProvidesImageLoader
+import com.nuvio.app.core.ui.televisionFocusRing
+import com.nuvio.app.core.ui.televisionUiScaleForWindow
 import com.nuvio.app.features.settings.ThemeSettingsRepository
 import com.nuvio.app.navigation.AppRoute
 import com.nuvio.app.navigation.TabsRoute
@@ -110,9 +113,12 @@ internal fun AppEnvironment(content: @Composable () -> Unit) {
             amoled = amoledEnabled,
             customThemeColors = customThemeColors,
             desktopUiScale = desktopUiScaleForWindow(maxWidth.value, maxHeight.value),
+            televisionUiScale = televisionUiScaleForWindow(maxWidth.value),
         ) {
-            content()
-            com.nuvio.app.features.settings.LocalSettingsImportProgressHost()
+            Box(Modifier.fillMaxSize().televisionFocusRing()) {
+                content()
+                com.nuvio.app.features.settings.LocalSettingsImportProgressHost()
+            }
         }
     }
 }

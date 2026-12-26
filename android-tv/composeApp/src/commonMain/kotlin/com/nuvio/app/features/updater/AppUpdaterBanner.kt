@@ -62,6 +62,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nuvio.app.LocalTelevisionUi
 import com.nuvio.app.core.build.AppFeaturePolicy
 import com.nuvio.app.core.ui.DialogButton
 import com.nuvio.app.core.ui.DialogButtons
@@ -108,6 +109,8 @@ internal data class UpdateAction(
 fun AppUpdaterHost(
     controller: AppUpdaterController,
     modifier: Modifier = Modifier,
+    /** False while a video plays. A phone's banner makes room for itself; a television's question covers the picture. */
+    canInterrupt: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     if (!AppFeaturePolicy.inAppUpdaterEnabled || !AppUpdaterPlatform.isSupported) {
@@ -115,6 +118,7 @@ fun AppUpdaterHost(
         return
     }
 
+    val television = LocalTelevisionUi.current
     val state by controller.uiState.collectAsStateWithLifecycle()
     var showReleaseNotes by rememberSaveable { mutableStateOf(false) }
     var failedReleasePageUrl by rememberSaveable { mutableStateOf<String?>(null) }
@@ -128,7 +132,8 @@ fun AppUpdaterHost(
     }
 
     val update = state.update
-    val showBanner = state.showDialog && update != null
+    val offersUpdate = state.showDialog && update != null
+    val showBanner = offersUpdate && !television
     val installsInApp = AppUpdaterPlatform.installsUpdatesInApp
     val openReleasePage: () -> Unit = {
         val source = AppUpdaterPlatform.releaseSource
@@ -203,6 +208,17 @@ fun AppUpdaterHost(
         )
     }
 
+    if (television && offersUpdate && canInterrupt && !state.showInstallPermissionDialog) {
+        update?.let { availableUpdate ->
+            TelevisionUpdateDialog(
+                state = state,
+                update = availableUpdate,
+                primaryAction = primaryAction,
+                onDismiss = controller::dismissDialog,
+            )
+        }
+    }
+
     if (state.showInstallPermissionDialog) {
         UnknownSourcesDialog(
             onContinue = controller::resumeInstallation,
@@ -271,6 +287,24 @@ internal fun primaryUpdateAction(
 }
 
 @Composable
+internal fun updateStatusText(
+    state: AppUpdaterUiState,
+    update: AppUpdate,
+    installsUpdatesInApp: Boolean = AppUpdaterPlatform.installsUpdatesInApp,
+): String? = when {
+    state.errorMessage != null -> state.errorMessage
+    state.isDownloading && state.downloadProgress != null -> stringResource(
+        Res.string.updates_downloading_progress,
+        (state.downloadProgress * 100).toInt().coerceIn(0, 100),
+    )
+    state.isDownloading -> stringResource(Res.string.updates_preparing_download)
+    state.isDebugTestComplete -> stringResource(Res.string.updates_debug_test_complete)
+    !installsUpdatesInApp -> stringResource(Res.string.updates_message_manual_install)
+    state.downloadedUpdatePath != null -> stringResource(Res.string.updates_message_ready)
+    else -> update.assetSizeBytes?.let { stringResource(Res.string.updates_download_size, formatFileSize(it)) }
+}
+
+@Composable
 internal fun AppUpdateBanner(
     state: AppUpdaterUiState,
     update: AppUpdate,
@@ -294,18 +328,7 @@ internal fun AppUpdateBanner(
         label = "updateBannerProgress",
     )
     val showProgressLine = state.isDownloading || debugTestComplete
-    val status = when {
-        hasError -> state.errorMessage
-        state.isDownloading && state.downloadProgress != null -> stringResource(
-            Res.string.updates_downloading_progress,
-            (state.downloadProgress * 100).toInt().coerceIn(0, 100),
-        )
-        state.isDownloading -> stringResource(Res.string.updates_preparing_download)
-        debugTestComplete -> stringResource(Res.string.updates_debug_test_complete)
-        !installsUpdatesInApp -> stringResource(Res.string.updates_message_manual_install)
-        state.downloadedUpdatePath != null -> stringResource(Res.string.updates_message_ready)
-        else -> update.assetSizeBytes?.let { stringResource(Res.string.updates_download_size, formatFileSize(it)) }
-    }
+    val status = updateStatusText(state, update, installsUpdatesInApp)
 
     val accent = colors.accent
     val tone = if (hasError) colors.danger else accent

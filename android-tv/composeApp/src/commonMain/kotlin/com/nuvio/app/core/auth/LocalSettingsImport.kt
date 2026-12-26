@@ -1,6 +1,7 @@
 package com.nuvio.app.core.auth
 
 import com.nuvio.app.core.build.AppFeaturePolicy
+import com.nuvio.app.core.concurrent.appBackgroundScope
 import com.nuvio.app.isDesktop
 import com.nuvio.app.core.network.ServerConfigurationRepository
 import com.nuvio.app.core.network.SupabaseProvider
@@ -52,11 +53,9 @@ import com.nuvio.app.features.search.SearchHistoryRepository
 import com.nuvio.app.features.search.SearchHistoryStorage
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.rpc
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -118,7 +117,7 @@ private data class SavedAccountDownloads(
 object LocalSettingsImport {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val mutex = Mutex()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope = appBackgroundScope()
     private val requestLock = SynchronizedObject()
     private var importJob: Job? = null
     private val _progress = MutableStateFlow<LocalImportProgress?>(null)

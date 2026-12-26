@@ -1,6 +1,7 @@
 package com.nuvio.app.features.streams
 
 import androidx.compose.material.icons.rounded.SearchOff
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.nuvio.app.core.ui.DialogButton
 import com.nuvio.app.core.ui.NuvioEmptyBlock
 import com.nuvio.app.core.ui.NuvioSurfaceCard
@@ -55,6 +56,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -90,12 +92,15 @@ import com.nuvio.app.core.ui.NuvioDesktopVerticalScrollbar
 import com.nuvio.app.core.ui.NuvioModalBottomSheet
 import com.nuvio.app.core.ui.NuvioToastController
 import com.nuvio.app.core.ui.dismissNuvioBottomSheet
+import com.nuvio.app.core.ui.rememberTelevisionStartFocus
+import com.nuvio.app.core.ui.televisionFocusRing
 import com.nuvio.app.core.ui.withDuplicateSafeLazyKeys
 import com.nuvio.app.features.downloads.DownloadsRepository
 import com.nuvio.app.features.details.MetaScreenSettingsRepository
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.rememberModalBottomSheetState
+import com.nuvio.app.LocalTelevisionUi
 import com.nuvio.app.core.ui.NuvioAsyncImage as AsyncImage
 import com.nuvio.app.core.ui.nuvioSafeBottomPadding
 import com.nuvio.app.core.ui.shimmer
@@ -104,6 +109,7 @@ import com.nuvio.app.features.debrid.DirectDebridPlayableResult
 import com.nuvio.app.features.debrid.DirectDebridPlaybackResolver
 import com.nuvio.app.features.debrid.toastMessage
 import com.nuvio.app.features.details.MetaScreenBackgroundMode
+import com.nuvio.app.features.p2p.P2pStreamingEngine
 import com.nuvio.app.features.player.PlayerSettingsRepository
 import com.nuvio.app.features.watchprogress.WatchProgressRepository
 import com.nuvio.app.features.watchprogress.WatchProgressEntry
@@ -209,6 +215,13 @@ fun StreamsScreen(
     val effectiveResumePositionMs = resumeState.positionMs
     val effectiveResumeProgressFraction = resumeState.progressFraction
 
+    val offersTorrent = remember(uiState.groups) {
+        uiState.groups.any { group -> group.streams.any { it.isTorrentStream && it.playableDirectUrl == null } }
+    }
+    LaunchedEffect(offersTorrent) {
+        if (offersTorrent) P2pStreamingEngine.prepare()
+    }
+
     LaunchedEffect(type, videoId, seasonNumber, episodeNumber, manualSelection) {
         StreamsRepository.load(
             type = type,
@@ -257,9 +270,15 @@ fun StreamsScreen(
 
     if (showLoadingScreen) return
 
+    val startFocus = rememberTelevisionStartFocus(
+        ready = uiState.filteredGroups.any { group ->
+            group.streams.any { it.isSelectableForPlayback(debridSettings.canResolvePlayableLinks) }
+        },
+    )
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
+            .then(startFocus.page)
             .background(MaterialTheme.colorScheme.background),
     ) {
         val isTabletLayout = maxWidth >= 768.dp
@@ -291,6 +310,7 @@ fun StreamsScreen(
                     streamActionsTarget = StreamActionsTarget(stream = stream, anchorInRoot = position)
                 },
                 onRefresh = reloadStreams,
+                startFocusModifier = startFocus.target,
             )
         } else {
             MobileStreamsLayout(
@@ -321,7 +341,8 @@ fun StreamsScreen(
             )
         }
 
-        Row(
+        // A remote has its own Back button.
+        if (!LocalTelevisionUi.current) Row(
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
@@ -835,7 +856,10 @@ internal fun StreamList(
     sourceFilters: SourceResultsFilters = SourceResultsFilters(),
     /** Shown as a button under "No matching sources" when the caller owns the filters. */
     onClearFilters: (() -> Unit)? = null,
+    /** Goes on the source opened last, or else on the first playable one. */
+    startFocusModifier: Modifier = Modifier,
 ) {
+    var lastOpenedKey by rememberSaveable(uiState.requestToken) { mutableStateOf<String?>(null) }
     val originalGroups = uiState.filteredGroups
     val effectiveFilters = if (qualityFilter != null) sourceFilters.copy(quality = qualityFilter) else sourceFilters
     val filteredGroups = remember(originalGroups, effectiveFilters) {
@@ -856,6 +880,15 @@ internal fun StreamList(
             buildStreamSectionRenderModels(filteredGroups)
         }
     }
+    val startFocusKey = remember(streamSections, debridEnabled, lastOpenedKey) {
+        val playable = streamSections.asSequence()
+            .flatMap { it.sources }
+            .flatMap { it.streams }
+            .filter { it.stream.isSelectableForPlayback(debridEnabled) }
+        (playable.firstOrNull { it.lazyKey == lastOpenedKey } ?: playable.firstOrNull())?.lazyKey
+    }
+    var focusedStream by remember { mutableStateOf<StreamItem?>(null) }
+    TorrentWarmUp(focused = focusedStream, debridEnabled = debridEnabled)
     val torrentNotSupportedText = stringResource(Res.string.streams_torrent_not_supported)
     val listState = rememberLazyListState()
     val fetchingText = stringResource(Res.string.streams_fetching)
@@ -940,6 +973,10 @@ internal fun StreamList(
                             onStreamSecondaryClick = onStreamSecondaryClick,
                             resumePositionMs = resumePositionMs,
                             resumeProgressFraction = resumeProgressFraction,
+                            startFocusKey = startFocusKey,
+                            startFocusModifier = startFocusModifier,
+                            onOpened = { lastOpenedKey = it },
+                            onStreamFocused = { focusedStream = it },
                         )
                     }
                     if (anyLoading) {
@@ -1022,6 +1059,10 @@ private fun LazyListScope.streamSection(
     onStreamSecondaryClick: (StreamItem, Offset) -> Unit,
     resumePositionMs: Long?,
     resumeProgressFraction: Float?,
+    startFocusKey: String?,
+    startFocusModifier: Modifier,
+    onOpened: (lazyKey: String) -> Unit,
+    onStreamFocused: (StreamItem) -> Unit,
 ) {
     val group = section.group
     if (group.streams.isEmpty() && !group.isLoading) return
@@ -1062,6 +1103,8 @@ private fun LazyListScope.streamSection(
                     !(debridEnabled && stream.isAddonDebridCandidate)
             StreamCard(
                 stream = stream,
+                modifier = (if (renderItem.lazyKey == startFocusKey) startFocusModifier else Modifier)
+                    .onFocusChanged { if (it.isFocused) onStreamFocused(stream) },
                 inlineMetadata = isDesktop,
                 enabled = isSelectable || isUnsupportedTorrentStream,
                 appendInstantServiceToDefaultName = appendInstantServiceToDefaultName,
@@ -1070,6 +1113,7 @@ private fun LazyListScope.streamSection(
                 badgePlacement = badgePlacement,
                 onClick = {
                     if (isSelectable) {
+                        onOpened(renderItem.lazyKey)
                         onStreamSelected(stream, resumePositionMs, resumeProgressFraction)
                     } else if (isUnsupportedTorrentStream) {
                         NuvioToastController.show(torrentNotSupportedText)
@@ -1309,6 +1353,7 @@ internal fun DesktopStreamActionsMenu(
     ) {
         Column(
             modifier = Modifier
+                .televisionFocusRing()
                 .width(244.dp)
                 .shadow(elevation = 14.dp, shape = menuShape)
                 .clip(menuShape)

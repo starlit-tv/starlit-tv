@@ -2,11 +2,10 @@ package com.nuvio.app.features.downloads
 
 import android.content.Context
 import android.content.Intent
+import com.nuvio.app.core.concurrent.appBackgroundScope
 import com.nuvio.app.features.p2p.P2pSettingsRepository
 import androidx.core.content.FileProvider
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.Job
@@ -25,7 +24,7 @@ internal actual object DownloadsPlatformDownloader {
     actual val supportsTorrentDownloads: Boolean = true
     @Volatile private var appContext: Context? = null
     @Volatile private var downloadScheduler: AndroidDownloadScheduler? = null
-    private val observerScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val observerScope = appBackgroundScope(Dispatchers.Main)
     @Volatile private var accountEpoch = 0L
 
     fun initialize(context: Context) {

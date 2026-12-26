@@ -24,6 +24,17 @@ class P2pMagnetTest {
     }
 
     @Test
+    fun streamTrackersComeBeforeTheDefaultOnes() {
+        assertEquals(
+            listOf("udp://own.example", "udp://shared.example", "udp://default.example"),
+            orderedP2pTrackers(
+                streamTrackers = listOf("udp://own.example", "", "udp://shared.example"),
+                defaultTrackers = listOf("udp://shared.example", "udp://default.example"),
+            ),
+        )
+    }
+
+    @Test
     fun invalidHashIsRejectedBeforeNativeWork() {
         assertFailsWith<IllegalArgumentException> {
             buildP2pMagnetUri("not-a-hash", emptyList())

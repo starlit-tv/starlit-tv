@@ -4,6 +4,7 @@ import com.nuvio.app.core.auth.LocalSettingsImport
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
+import com.nuvio.app.core.concurrent.appBackgroundScope
 import com.nuvio.app.core.network.SupabaseProvider
 import com.nuvio.app.core.sync.HOME_CATALOG_SHARED_SYNC_PLATFORM
 import com.nuvio.app.core.sync.putSyncOriginClientId
@@ -15,10 +16,7 @@ import com.nuvio.app.features.airing.acknowledgeBuiltInAiringHiddenTitles
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.rpc
 import kotlin.concurrent.Volatile
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
@@ -82,7 +80,7 @@ internal fun shouldSeedHiddenAiringTitles(remoteJson: JsonObject?, localTitles: 
     remoteJson?.containsKey(AIRING_HIDDEN_TITLES_SYNC_KEY) != true && localTitles.isNotEmpty()
 
 object HomeCatalogSettingsSyncService {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope = appBackgroundScope()
     private val log = Logger.withTag("HomeCatalogSettingsSyncService")
     private val json = Json {
         ignoreUnknownKeys = true

@@ -1,5 +1,6 @@
 package com.nuvio.app.features.library
 
+import com.nuvio.app.core.concurrent.appBackgroundScope
 import com.nuvio.app.features.addons.ADDON_LIBRARY_RESOURCE
 import com.nuvio.app.features.addons.AddonEventDispatcher
 import com.nuvio.app.features.addons.AddonLibraryAction
@@ -32,10 +33,7 @@ import com.nuvio.app.features.tracking.providerId
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -57,7 +55,7 @@ import org.jetbrains.compose.resources.getString
 object LibraryRepository {
     private const val pushDebounceMs = 500L
 
-    private val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val syncScope = appBackgroundScope()
     private val log = Logger.withTag("LibraryRepository")
 
     private val _uiState = MutableStateFlow(LibraryUiState())

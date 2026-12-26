@@ -1,5 +1,6 @@
 package com.nuvio.app.features.watching.application
 
+import com.nuvio.app.core.concurrent.appBackgroundScope
 import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.features.details.MetaVideo
@@ -15,13 +16,10 @@ import com.nuvio.app.features.watchprogress.CurrentDateProvider
 import com.nuvio.app.features.watchprogress.WatchProgressEntry
 import com.nuvio.app.features.watchprogress.WatchProgressRepository
 import com.nuvio.app.features.watching.domain.isSeriesLikeWatchingContentType
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 object WatchingActions {
-    private val actionScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val actionScope = appBackgroundScope()
 
     suspend fun togglePosterWatched(preview: MetaPreview) {
         if (!preview.type.isSeriesLikeWatchingContentType()) {

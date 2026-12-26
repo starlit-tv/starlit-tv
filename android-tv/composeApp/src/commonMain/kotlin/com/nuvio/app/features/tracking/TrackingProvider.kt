@@ -1,9 +1,7 @@
 package com.nuvio.app.features.tracking
 
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import com.nuvio.app.core.concurrent.appBackgroundScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -71,7 +69,7 @@ interface TrackingAuthProvider : TrackingProfileStore {
 
 object TrackingProviderRegistry {
     private val lock = SynchronizedObject()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope = appBackgroundScope()
     private val authProviders = mutableMapOf<TrackingProviderId, TrackingAuthProvider>()
     private val authObservationJobs = mutableMapOf<TrackingProviderId, Job>()
     private val profileStores = mutableSetOf<TrackingProfileStore>()

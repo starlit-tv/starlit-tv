@@ -2505,7 +2505,7 @@
     <string name="collections_editor_media_series_suffix">سری</string>
     <string name="cloud_library_playback_disabled">کتابخانه ابری غیرفعال است.</string>
     <string name="settings_playback_introdb_invalid_api_key">کلید API نامعتبر یا اتصال انجام نشد</string>
-    <string name="addons_manifest_missing_field">آشکار نیست \&quot;%1$s\&quot;</string>
+    <string name="addons_manifest_missing_field">آشکار نیست &quot;%1$s&quot;</string>
     <string name="collections_editor_tmdb_collection_title_format">TMDB مجموعه %1$s</string>
     <string name="collections_editor_tmdb_director_title_format">TMDB کارگردان %1$s</string>
     <string name="collections_editor_tmdb_discover_title">TMDB کشف کنید</string>
@@ -3300,6 +3300,8 @@
     <string name="tv_settings_details_desc">متادیتا و گزینه های نمایش قسمت</string>
     <string name="tv_settings_downloads">دانلودها</string>
     <string name="tv_settings_downloads_desc">رسانه دانلود شده را مدیریت کنید</string>
+    <string name="tv_settings_automatic_updates">به‌روزرسانی خودکار</string>
+    <string name="tv_settings_automatic_updates_desc">نصب نسخه‌های جدید پس از خروج از برنامه</string>
     <string name="tv_settings_licenses">مجوزها و اعتبارات</string>
     <string name="tv_settings_licenses_desc">قدردانی های منبع باز</string>
     <string name="tv_settings_switch_profile">تغییر نمایه</string>

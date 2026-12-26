@@ -135,7 +135,7 @@ private fun continueWatchingProgressPercent(progressFraction: Float): Int =
     (progressFraction * 100f).roundToInt().coerceIn(1, 99)
 
 @Composable
-private fun localizedContinueWatchingMetaLine(item: ContinueWatchingItem): String =
+internal fun localizedContinueWatchingMetaLine(item: ContinueWatchingItem): String =
     when {
         item.seasonNumber != null && item.episodeNumber != null ->
             stringResource(Res.string.compose_player_episode_code_full, item.seasonNumber, item.episodeNumber)
@@ -148,7 +148,7 @@ private fun localizedContinueWatchingMetaLine(item: ContinueWatchingItem): Strin
 private fun ContinueWatchingItem.isCloudLibraryItem(): Boolean =
     parentMetaType.equals(CloudLibraryContentType, ignoreCase = true)
 
-private fun ContinueWatchingItem.continueWatchingArtworkUrl(
+internal fun ContinueWatchingItem.continueWatchingArtworkUrl(
     useEpisodeThumbnails: Boolean,
 ): String? = when {
     isNextUp && useEpisodeThumbnails -> firstNonBlank(
@@ -866,7 +866,7 @@ private fun ContinueWatchingCard(
 }
 
 @Composable
-private fun continueWatchingCardBadgeText(
+internal fun continueWatchingCardBadgeText(
     item: ContinueWatchingItem,
     airDateText: String?,
 ): String {

@@ -2,6 +2,7 @@ package com.nuvio.app.features.remote
 
 import android.content.Context
 import android.util.Base64
+import com.nuvio.app.core.concurrent.appBackgroundScope
 import com.nuvio.app.core.storage.AndroidCredentialProtection
 import com.nuvio.app.core.storage.PlatformLocalAccountDataCleaner
 import java.net.DatagramPacket
@@ -21,9 +22,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 import javax.net.ssl.SSLContext
 import javax.net.ssl.X509TrustManager
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -79,7 +78,7 @@ private object SmartTvTrust {
  */
 internal class AndroidSmartTvRemoteTransport : SmartTvRemoteTransport {
     override val supported = true
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = appBackgroundScope(Dispatchers.IO)
     private val sequence = AtomicLong()
     private val requestIds = AtomicLong()
     private val trustLock = Any()

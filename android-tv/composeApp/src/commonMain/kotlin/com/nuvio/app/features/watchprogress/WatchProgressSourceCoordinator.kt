@@ -3,6 +3,7 @@ package com.nuvio.app.features.watchprogress
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
+import com.nuvio.app.core.concurrent.appBackgroundScope
 import com.nuvio.app.core.tracking.ensureTrackingProvidersRegistered
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.tracking.DEFAULT_WATCH_PROGRESS_SOURCE
@@ -16,11 +17,8 @@ import kotlinx.atomicfu.atomic
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
@@ -198,7 +196,7 @@ internal class WatchProgressSourceTransitionRunner(
 
 object WatchProgressSourceCoordinator {
     private val log = Logger.withTag("ProgressSourceCoordinator")
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope = appBackgroundScope()
     private val startLock = SynchronizedObject()
     private val transitionStateMutex = Mutex()
     private var observeJob: Job? = null

@@ -1,11 +1,9 @@
 package com.nuvio.app.features.details
 
 import co.touchlab.kermit.Logger
+import com.nuvio.app.core.concurrent.appBackgroundScope
 import com.nuvio.app.features.library.LibraryClock
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -17,7 +15,7 @@ object ImdbEpisodeRatingsRepository {
     )
 
     private val log = Logger.withTag("ImdbEpisodeRatingsRepo")
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope = appBackgroundScope()
     private val mutex = Mutex()
     private val cache = mutableMapOf<String, CacheEntry>()
     private val inFlight = mutableMapOf<String, Deferred<List<ExternalEpisodeRating>>>()

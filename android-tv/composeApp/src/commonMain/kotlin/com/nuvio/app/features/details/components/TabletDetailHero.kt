@@ -52,8 +52,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.nuvio.app.LocalTelevisionUi
 import com.nuvio.app.core.format.extractReleaseYearForDisplay
 import com.nuvio.app.core.ui.NuvioTokens
+import com.nuvio.app.core.ui.bringIntoViewWhole
 import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.details.formatRuntimeForDisplay
 import nuvio.composeapp.generated.resources.Res
@@ -247,8 +249,11 @@ fun TabletDetailHero(
     heroTrailerMuted: Boolean,
     onHeroTrailerMuteToggle: () -> Unit,
     onHeightChanged: (Int) -> Unit,
+    viewportHeight: Dp,
     actions: (@Composable () -> Unit)?,
 ) {
+    // A television is wide but shorter than a tablet: fit the title and Play on one screen.
+    val television = LocalTelevisionUi.current
     val colorScheme = MaterialTheme.colorScheme
     val space = NuvioTokens.Space
     val trailerAlpha by animateFloatAsState(
@@ -262,7 +267,8 @@ fun TabletDetailHero(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = TabletHeroHeight)
+            .heightIn(min = if (television) viewportHeight - TelevisionHeroPeek else TabletHeroHeight)
+            .then(if (television) Modifier.bringIntoViewWhole(viewportHeight) else Modifier)
             .onSizeChanged { onHeightChanged(it.height) },
     ) {
         Column(
@@ -272,8 +278,8 @@ fun TabletDetailHero(
                 .padding(
                     start = horizontalPadding,
                     end = space.s32,
-                    top = TabletHeroTopInset,
-                    bottom = space.s40,
+                    top = if (television) TelevisionHeroTopInset else TabletHeroTopInset,
+                    bottom = if (television) space.s20 else space.s40,
                 ),
         ) {
             if (logoUrl != null && !logoLoadError) {
@@ -282,7 +288,7 @@ fun TabletDetailHero(
                     contentDescription = stringResource(Res.string.detail_logo_content_description, meta.name),
                     modifier = Modifier
                         .widthIn(max = 560.dp)
-                        .height(120.dp),
+                        .height(if (television) 88.dp else 120.dp),
                     alignment = Alignment.CenterStart,
                     contentScale = ContentScale.Fit,
                     onError = { logoLoadError = true },
@@ -297,7 +303,7 @@ fun TabletDetailHero(
                         letterSpacing = NuvioTokens.LetterSpacing.none,
                     ),
                     color = colorScheme.onBackground,
-                    maxLines = 3,
+                    maxLines = if (television) 2 else 3,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -341,7 +347,7 @@ fun TabletDetailHero(
                 Spacer(modifier = Modifier.height(space.s16))
                 ExpandableDescription(
                     text = synopsis,
-                    collapsedMaxLines = 4,
+                    collapsedMaxLines = if (television) 3 else 4,
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontSize = NuvioTokens.Type.bodyLg,
                         lineHeight = NuvioTokens.LineHeight.bodyLg,
@@ -437,5 +443,9 @@ private fun TabletHeroMetaRow(meta: MetaDetails, showImdbRating: Boolean) {
 
 private val TabletHeroHeight = 660.dp
 private val TabletHeroTopInset = 96.dp
+private val TelevisionHeroTopInset = 56.dp
+
+/** How much of the next section shows below the hero, as a hint that the page continues. */
+private val TelevisionHeroPeek = 48.dp
 private const val BackdropVerticalBias = -0.6f
 private const val TrailerZoom = 1.35f

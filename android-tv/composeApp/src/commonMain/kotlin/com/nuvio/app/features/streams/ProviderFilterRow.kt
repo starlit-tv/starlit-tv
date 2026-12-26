@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import com.nuvio.app.core.ui.nuvioDesktopDragScroll
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.collections_tab_all
+import nuvio.composeapp.generated.resources.source_filter_search
 import nuvio.composeapp.generated.resources.streams_refresh
 import org.jetbrains.compose.resources.stringResource
 
@@ -48,6 +50,7 @@ internal fun ProviderFilterRow(
     selectedFilter: String?,
     onFilterSelected: (String?) -> Unit,
     onRefresh: (() -> Unit)? = null,
+    onSearch: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
     spacing: Dp = 8.dp,
@@ -82,6 +85,14 @@ internal fun ProviderFilterRow(
                 contentDescription = stringResource(Res.string.streams_refresh),
                 isSelected = false,
                 onClick = onRefresh,
+            )
+        }
+        if (onSearch != null) {
+            FilterChip(
+                icon = Icons.Rounded.Search,
+                contentDescription = stringResource(Res.string.source_filter_search),
+                isSelected = false,
+                onClick = onSearch,
             )
         }
         filterChip(null, selectedFilter == null) { onFilterSelected(null) }

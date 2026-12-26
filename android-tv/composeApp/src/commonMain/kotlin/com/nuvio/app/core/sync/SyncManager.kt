@@ -1,5 +1,6 @@
 package com.nuvio.app.core.sync
 
+import com.nuvio.app.core.concurrent.backgroundFailureHandler
 import com.nuvio.app.core.auth.LocalSettingsImport
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.auth.AuthRepository
@@ -272,7 +273,7 @@ object SyncManager {
     private val syncRequestGate = ProfileSyncRequestGate()
     private val accountScopeLock = SynchronizedObject()
     private var accountScopeJob: Job = SupervisorJob()
-    private var accountScope = CoroutineScope(accountScopeJob + Dispatchers.Default)
+    private var accountScope = CoroutineScope(accountScopeJob + Dispatchers.Default + backgroundFailureHandler)
     private val pullStateLock = SynchronizedObject()
     private var foregroundPullJob: Job? = null
     private var foregroundPullProfileId: Int? = null
@@ -331,7 +332,7 @@ object SyncManager {
         val previousAccountJob = synchronized(accountScopeLock) {
             accountScopeJob.also {
                 accountScopeJob = SupervisorJob()
-                accountScope = CoroutineScope(accountScopeJob + Dispatchers.Default)
+                accountScope = CoroutineScope(accountScopeJob + Dispatchers.Default + backgroundFailureHandler)
             }
         }
         previousAccountJob.cancel()

@@ -16,13 +16,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import co.touchlab.kermit.Logger
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
 import com.nuvio.app.core.auth.DeviceSessionRegistration
@@ -33,6 +33,7 @@ import com.nuvio.app.core.sync.SyncManager
 import com.nuvio.app.core.ui.NativeProfileSwitcherController
 import com.nuvio.app.core.ui.NativeTabBridge
 import com.nuvio.app.core.ui.NuvioLoadingIndicator
+import com.nuvio.app.core.ui.NuvioToastController
 import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.PlatformBackHandler
 import com.nuvio.app.core.ui.nuvio
@@ -62,9 +63,12 @@ import com.nuvio.app.features.watchprogress.ContinueWatchingPreferencesRepositor
 import com.nuvio.app.features.watchprogress.ContinueWatchingEnrichmentCache
 import com.nuvio.app.features.watchprogress.WatchProgressRepository
 import com.nuvio.app.navigation.AppRoute
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.person_something_wrong
+import org.jetbrains.compose.resources.stringResource
 
 internal suspend fun warmProfileBoundRepositories() {
     withContext(Dispatchers.Default) {
@@ -206,7 +210,12 @@ internal fun AppGate(
     var skipProfileSelectionEnterAnimation by remember { mutableStateOf(false) }
     var mainContentStarted by rememberSaveable { mutableStateOf(false) }
     var switchingProfile by remember { mutableStateOf<NuvioProfile?>(null) }
-    val gateScope = rememberCoroutineScope()
+    // The one place a switch is requested. Effects restart when the active profile changes, so running
+    // the switch inside them started a second one that cleared repositories the first was still loading.
+    // Saved, so a recreated activity resumes the switch its predecessor's coroutine was running.
+    var pendingProfileIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+    var profileOpenFailed by remember { mutableStateOf(false) }
+    val profileOpenFailedMessage = stringResource(Res.string.person_something_wrong)
     val externalMainContentReady = if (!renderMainContent && appGateController != null) {
         val ready by appGateController.mainContentReady.collectAsStateWithLifecycle()
         ready
@@ -238,6 +247,34 @@ internal fun AppGate(
         }
     }
 
+    /** Opens [profile] and shows the app, or returns to the picker with an error instead of crashing. */
+    suspend fun openProfile(profile: NuvioProfile, sync: Boolean) {
+        try {
+            selectProfile(profile, sync)
+            profileOpenFailed = false
+            gateScreen = AppGateScreen.Main.name
+            autoSkipProfileSelection = false
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            Logger.withTag("AppGate").e(error) { "Could not open profile ${profile.profileIndex}" }
+            profileOpenFailed = true
+            autoSkipProfileSelection = true
+            profileSelectionLoading = false
+            profileSelectionTransitionActive = false
+            gateScreen = AppGateScreen.ProfileSelection.name
+            NuvioToastController.show(profileOpenFailedMessage)
+        }
+    }
+
+    LaunchedEffect(pendingProfileIndex, profileState.profiles.isNotEmpty()) {
+        val profile = pendingProfileIndex?.let { index ->
+            profileState.profiles.firstOrNull { it.profileIndex == index }
+        } ?: return@LaunchedEffect
+        openProfile(profile, sync = AuthRepository.state.value is AuthState.Authenticated)
+        pendingProfileIndex = null
+        if (!renderMainContent && !profileOpenFailed) onActivate?.invoke(AppScreenTab.Home)
+    }
 
     LaunchedEffect(gateScreen, renderMainContent, onMainContentMountChanged) {
         if (renderMainContent) return@LaunchedEffect
@@ -286,9 +323,8 @@ internal fun AppGate(
             profileSelectionLoading = true
             profileSelectionTransitionActive = true
             skipProfileSelectionEnterAnimation = true
-            selectProfile(profile, sync = true)
-            gateScreen = AppGateScreen.Main.name
-            onActivate?.invoke(AppScreenTab.Home)
+            openProfile(profile, sync = true)
+            if (!profileOpenFailed) onActivate?.invoke(AppScreenTab.Home)
         }
     }
 
@@ -325,19 +361,18 @@ internal fun AppGate(
             ?.takeUnless { it.pinEnabled }
     }
 
-    suspend fun enterProfileGate(profiles: List<NuvioProfile>, syncOnEnter: Boolean) {
+    fun enterProfileGate(profiles: List<NuvioProfile>) {
         profileSelectionLoading = false
         profileSelectionTransitionActive = false
         if (profiles.isEmpty()) {
+            pendingProfileIndex = null
             autoSkipProfileSelection = true
             gateScreen = AppGateScreen.ProfileSelection.name
             return
         }
 
         rememberedStartupProfile(profiles)?.let { profile ->
-            selectProfile(profile, sync = syncOnEnter)
-            gateScreen = AppGateScreen.Main.name
-            autoSkipProfileSelection = false
+            pendingProfileIndex = profile.profileIndex
             return
         }
 
@@ -345,13 +380,13 @@ internal fun AppGate(
         if (profiles.size == 1) {
             val onlyProfile = profiles.first()
             if (onlyProfile.pinEnabled) {
+                pendingProfileIndex = null
                 gateScreen = AppGateScreen.ProfileSelection.name
                 return
             }
-            selectProfile(onlyProfile, sync = syncOnEnter)
-            gateScreen = AppGateScreen.Main.name
-            autoSkipProfileSelection = false
+            pendingProfileIndex = onlyProfile.profileIndex
         } else {
+            pendingProfileIndex = null
             gateScreen = AppGateScreen.ProfileSelection.name
         }
     }
@@ -371,16 +406,17 @@ internal fun AppGate(
         when (authState) {
             is AuthState.Loading -> {
                 if (hasCachedProfileAccess) {
-                    enterProfileGate(cachedProfiles, syncOnEnter = false)
+                    enterProfileGate(cachedProfiles)
                 } else {
                     gateScreen = AppGateScreen.Loading.name
                 }
             }
             is AuthState.Unauthenticated -> {
                 if (allowCachedProfileAccess) {
-                    enterProfileGate(cachedProfiles, syncOnEnter = false)
+                    enterProfileGate(cachedProfiles)
                 } else {
                     ProfileRepository.clearInMemory()
+                    pendingProfileIndex = null
                     profileSelectionLoading = false
                     profileSelectionTransitionActive = false
                     gateScreen = AppGateScreen.Auth.name
@@ -390,7 +426,7 @@ internal fun AppGate(
                 val authenticatedState = authState as AuthState.Authenticated
                 ProfileRepository.ensureLoaded(authenticatedState.userId)
                 if (gateScreen == AppGateScreen.Loading.name || gateScreen == AppGateScreen.Auth.name) {
-                    enterProfileGate(ProfileRepository.state.value.profiles, syncOnEnter = true)
+                    enterProfileGate(ProfileRepository.state.value.profiles)
                 }
             }
         }
@@ -413,12 +449,12 @@ internal fun AppGate(
     ) {
         if (
             autoSkipProfileSelection &&
+            !profileOpenFailed &&
+            pendingProfileIndex == null &&
             gateScreen == AppGateScreen.ProfileSelection.name
         ) {
             rememberedStartupProfile(profileState.profiles)?.let { profile ->
-                selectProfile(profile, sync = true)
-                gateScreen = AppGateScreen.Main.name
-                autoSkipProfileSelection = false
+                pendingProfileIndex = profile.profileIndex
                 return@LaunchedEffect
             }
 
@@ -427,9 +463,7 @@ internal fun AppGate(
             val onlyProfile = profileState.profiles.first()
             if (onlyProfile.pinEnabled) return@LaunchedEffect
 
-            selectProfile(onlyProfile, sync = true)
-            gateScreen = AppGateScreen.Main.name
-            autoSkipProfileSelection = false
+            pendingProfileIndex = onlyProfile.profileIndex
         }
     }
 
@@ -600,16 +634,7 @@ internal fun AppGate(
                             profileSelectionLoading = true
                             profileSelectionTransitionActive = true
                             skipProfileSelectionEnterAnimation = false
-                            gateScope.launch {
-                                selectProfile(
-                                    profile = profile,
-                                    sync = authState is AuthState.Authenticated,
-                                )
-                                gateScreen = AppGateScreen.Main.name
-                                if (!renderMainContent) {
-                                    onActivate?.invoke(AppScreenTab.Home)
-                                }
-                            }
+                            pendingProfileIndex = profile.profileIndex
                         }
                     },
                     onEditProfile = { profile ->

@@ -2606,6 +2606,8 @@
     <string name="tv_settings_details_desc">میٹا ڈیٹا اور ایپی سوڈ ڈسپلے کے اختیارات</string>
     <string name="tv_settings_downloads">ڈاؤن لوڈز</string>
     <string name="tv_settings_downloads_desc">ڈاؤن لوڈ کردہ میڈیا کا نظم کریں۔</string>
+    <string name="tv_settings_automatic_updates">خودکار اپ ڈیٹس</string>
+    <string name="tv_settings_automatic_updates_desc">ایپ سے نکلنے کے بعد نئے ورژن انسٹال کریں</string>
     <string name="tv_settings_licenses">لائسنس اور کریڈٹس</string>
     <string name="tv_settings_licenses_desc">اوپن سورس اعترافات</string>
     <string name="tv_settings_switch_profile">پروفائل سوئچ کریں۔</string>

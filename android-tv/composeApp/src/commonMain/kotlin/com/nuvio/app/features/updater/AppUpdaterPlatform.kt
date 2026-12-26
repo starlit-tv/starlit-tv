@@ -9,6 +9,15 @@ data class AppUpdateReleaseSource(
     val privateRepository: Boolean = false,
     /** Checked only if the primary repository was renamed or is missing. */
     val fallbackRepositories: List<String> = emptyList(),
+    /** Set when the repository publishes several apps, so that only this one's releases are offered. */
+    val appReleases: AppReleaseNaming? = null,
+)
+
+/** How one app's releases are told apart from the others in the same repository. */
+data class AppReleaseNaming(
+    /** Matches a whole release tag; its first group is the version. */
+    val tag: Regex,
+    val assetName: (version: String) -> String,
 )
 
 data class AppUpdateAssetSelector(
@@ -42,6 +51,19 @@ expect object AppUpdaterPlatform {
     fun getUpdateChannel(): String?
 
     fun setUpdateChannel(channel: String)
+
+    /** Whether this app downloads new versions by itself and installs them once the viewer leaves. */
+    val supportsAutomaticUpdates: Boolean
+
+    fun isAutomaticUpdateEnabled(): Boolean
+
+    fun setAutomaticUpdateEnabled(enabled: Boolean)
+
+    /** Hands over a downloaded update to be installed when the app is no longer in use, or takes it back. */
+    fun installWhenUnused(path: String?)
+
+    /** Installers left over from finished updates. They are as large as the app itself. */
+    suspend fun deleteFinishedUpdates()
 
     fun deleteDownloadedUpdate(path: String)
 

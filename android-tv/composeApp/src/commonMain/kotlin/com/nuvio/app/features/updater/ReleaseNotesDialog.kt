@@ -57,6 +57,7 @@ import com.nuvio.app.core.ui.NuvioIconActionButton
 import com.nuvio.app.core.ui.NuvioLoadingIndicator
 import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.nuvio
+import com.nuvio.app.core.ui.televisionFocusRing
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -127,7 +128,7 @@ internal fun ReleaseNotesDialog(
             val gutter = if (compact) NuvioTokens.Space.s16 else NuvioTokens.Space.s24
             val headerWash = colors.accent.copy(alpha = 0.10f)
             Surface(
-                modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth().heightIn(max = maxHeight * 0.9f),
+                modifier = Modifier.televisionFocusRing().widthIn(max = 760.dp).fillMaxWidth().heightIn(max = maxHeight * 0.9f),
                 shape = tokens.shapes.dialog,
                 color = colors.surfaceDialog,
                 contentColor = colors.textPrimary,
