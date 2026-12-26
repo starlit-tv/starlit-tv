@@ -161,10 +161,14 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier
             if (changed.text != query) onQueryChange(changed.text)
         },
         modifier = modifier.fillMaxWidth().onPreviewKeyEvent { event ->
-            // The field keeps Left to itself, also where its cursor has nowhere to go.
-            val leaves = event.type == KeyEventType.KeyDown && event.key == Key.DirectionLeft &&
-                shown.selection == TextRange.Zero
-            leaves && focusManager.moveFocus(FocusDirection.Left)
+            // The field moves its cursor with every arrow, also where the cursor has nowhere to go, and
+            // lets go of the focus only for remotes that call themselves a D-pad.
+            val direction = when (event.key) {
+                Key.DirectionDown -> FocusDirection.Down
+                Key.DirectionLeft -> FocusDirection.Left.takeIf { shown.selection == TextRange.Zero }
+                else -> null
+            }
+            event.type == KeyEventType.KeyDown && direction != null && focusManager.moveFocus(direction)
         },
         singleLine = true,
         textStyle = LocalTextStyle.current.copy(color = colors.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.Medium),
@@ -172,7 +176,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         decorationBox = { field ->
             Row(
-                Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(26.dp))
+                Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(12.dp))
                     .background(colors.textPrimary.copy(alpha = 0.1f)).padding(horizontal = 20.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -199,7 +203,7 @@ private fun RecentSearches(searches: List<String>, onChoose: (String) -> Unit) {
     ) {
         searches.forEach { search ->
             Row(
-                Modifier.height(42.dp).clip(RoundedCornerShape(21.dp))
+                Modifier.height(42.dp).clip(RoundedCornerShape(12.dp))
                     .background(colors.textPrimary.copy(alpha = 0.1f))
                     .clickable { onChoose(search) }
                     .padding(horizontal = 16.dp),

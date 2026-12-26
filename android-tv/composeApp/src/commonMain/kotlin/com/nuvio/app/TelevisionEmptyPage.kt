@@ -44,7 +44,7 @@ internal fun TelevisionEmptyPage(text: String, loading: Boolean, actionLabel: St
                 color = colors.onAccent,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clip(RoundedCornerShape(22.dp)).background(colors.accent).clickable(onClick = onAction)
+                modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(colors.accent).clickable(onClick = onAction)
                     .padding(horizontal = 24.dp, vertical = 12.dp),
             )
         }

@@ -215,6 +215,7 @@ internal class TelevisionTestDriver : AutoCloseable {
 
     private fun SemanticsNode.labels(): List<String> =
         config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
+            listOfNotNull(config.getOrNull(SemanticsProperties.EditableText)?.text?.ifEmpty { null }) +
             config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
 
     /** Whatever a viewer would activate by pressing OK. */

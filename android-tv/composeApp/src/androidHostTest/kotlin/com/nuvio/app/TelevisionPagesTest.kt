@@ -73,6 +73,8 @@ class TelevisionPagesTest {
                     """{"type":"movie","id":"top","name":"Popular","extra":[{"name":"search"},{"name":"skip"}]},""" +
                     """{"type":"movie","id":"new","name":"New releases"},{"type":"movie","id":"award","name":"Award winners"}]}""",
             )
+            path.contains("search=low", ignoreCase = true) -> json("""{"metas":[{${title(10)}}]}""")
+            path.contains("search=") -> json("""{"metas":[]}""")
             path.contains("/catalog/") -> {
                 val offset = when { path.contains("/new") -> 12; path.contains("/award") -> 24; else -> 0 }
                 json("""{"metas":[${(1..12).joinToString(",") { "{${title(it + offset)}}" }}]}""")
@@ -166,6 +168,35 @@ class TelevisionPagesTest {
         tv.settle(1_000)
         tv.capture("pages-settings")
         assertTrue(tv.litOutlineAroundFocus() > 0.9f, "The settings page does not show where the remote is")
+    }
+
+    @Test
+    fun aSearchIsTypedAndItsResultsAreReachedByRemote() {
+        tv.launch()
+        tv.awaitFocusOn("Northern Lights")
+        tv.press(KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_DOWN)
+        tv.awaitFocusOn("Search")
+        tv.press(KeyEvent.KEYCODE_DPAD_CENTER)
+        tv.awaitFocusOn("Search films, series and anime")
+        tv.press(KeyEvent.KEYCODE_L, KeyEvent.KEYCODE_O, KeyEvent.KEYCODE_W)
+        tv.awaitText("Low Tide")
+
+        tv.press(KeyEvent.KEYCODE_DPAD_DOWN)
+        tv.awaitFocusOn("Low Tide")
+        captureWithArtwork("pages-search")
+        assertTrue(tv.litOutlineAroundFocus() > 0.9f, "The result is not outlined")
+        tv.press(KeyEvent.KEYCODE_DPAD_CENTER)
+        tv.awaitFocusOn("Play")
+        tv.press(KeyEvent.KEYCODE_BACK)
+        tv.awaitFocusOn("Low Tide")
+
+        // Left first walks through the three letters, and leads to the menu once there are none left.
+        tv.press(KeyEvent.KEYCODE_DPAD_UP)
+        tv.awaitFocusOn("low")
+        repeat(3) { tv.press(KeyEvent.KEYCODE_DPAD_LEFT) }
+        tv.awaitFocusOn("low")
+        tv.press(KeyEvent.KEYCODE_DPAD_LEFT)
+        tv.awaitFocusOn("Search")
     }
 
     private fun watchHalfOf(number: Int) {

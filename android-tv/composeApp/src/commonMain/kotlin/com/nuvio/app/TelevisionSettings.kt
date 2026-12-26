@@ -181,7 +181,7 @@ internal fun TelevisionSettingsReturn(onClick: () -> Unit) {
     Row(
         modifier = Modifier.padding(start = 20.dp, top = 26.dp, bottom = 6.dp)
             .heightIn(min = 40.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(colors.textPrimary.copy(alpha = 0.1f))
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp),
