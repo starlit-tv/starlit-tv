@@ -16,19 +16,30 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.core.ui.requestFocusWhenPlaced
 import com.nuvio.app.features.myanimelist.MyAnimeListTabVisible
 
 private val DirectionKeys = setOf(Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight)
+
+private class TowardsMenu(val key: Key, val direction: FocusDirection)
+
+private val MenuOnTheLeft = TowardsMenu(Key.DirectionLeft, FocusDirection.Left)
+private val MenuOnTheRight = TowardsMenu(Key.DirectionRight, FocusDirection.Right)
 
 /**
  * The root pages of a television. The player, catalog and account implementations stay shared with the
@@ -46,6 +57,9 @@ internal fun TelevisionTabsDestination(
 ) {
     val focus = rememberTelevisionPageFocus()
     val selectedTabFocus = remember { FocusRequester() }
+    val pageFocus = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+    val towardsMenu = if (LocalLayoutDirection.current == LayoutDirection.Ltr) MenuOnTheLeft else MenuOnTheRight
     val tabs = buildList {
         add(AppScreenTab.Home)
         add(AppScreenTab.Search)
@@ -67,7 +81,18 @@ internal fun TelevisionTabsDestination(
     ) {
         key(selectedTab) {
             // Back from the menu, the remote returns to where it was on the page.
-            Box(Modifier.fillMaxSize().focusRestorer().focusGroup()) {
+            Box(
+                Modifier.fillMaxSize()
+                    // The menu lies over the page and changes its width, so where it is on the screen does not
+                    // tell focus search that it is beside the page. What finds nothing further on ends up in it.
+                    .onKeyEvent { event ->
+                        event.type == KeyEventType.KeyDown && event.key == towardsMenu.key &&
+                            (focusManager.moveFocus(towardsMenu.direction) || selectedTabFocus.requestFocus())
+                    }
+                    .focusRequester(pageFocus)
+                    .focusRestorer()
+                    .focusGroup(),
+            ) {
                 when (selectedTab) {
                     AppScreenTab.Home -> TelevisionHome(actions, loading = !initialHomeReady, focus = focus)
                     AppScreenTab.Search -> TelevisionSearch(actions, focus)
@@ -87,6 +112,7 @@ internal fun TelevisionTabsDestination(
             tabs = tabs,
             selectedTab = selectedTab,
             selectedTabFocus = selectedTabFocus,
+            pageFocus = pageFocus,
             onTabSelected = { tab ->
                 focus.onTabChosen()
                 onTabSelected(tab)

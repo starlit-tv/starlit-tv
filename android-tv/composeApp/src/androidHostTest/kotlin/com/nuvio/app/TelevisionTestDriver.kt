@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -31,7 +32,10 @@ import com.nuvio.app.core.network.ServerConfiguration
 import com.nuvio.app.core.network.ServerConfigurationRepository
 import com.nuvio.app.core.network.ServerConfigurationStorage
 import com.nuvio.app.core.network.SupabaseProvider
+import com.nuvio.app.features.addons.AddonRepository
+import com.nuvio.app.features.home.HomeRepository
 import com.nuvio.app.features.profiles.ProfileRepository
+import com.nuvio.app.features.watchprogress.WatchProgressRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.robolectric.Shadows.shadowOf
@@ -101,6 +105,9 @@ internal fun signInForTest(
         .putString("profile_payload", """{"userId":"$userId","activeProfileIndex":1,"profiles":$payload}""")
         .commit()
     ProfileRepository.clearInMemory()
+    AddonRepository.clearLocalState()
+    HomeRepository.clear()
+    WatchProgressRepository.clearLocalState()
     fun authField(name: String) = AuthRepository::class.java.getDeclaredField(name).apply { isAccessible = true }
     authField("initialized").setBoolean(AuthRepository, true)
     // The first-run question covers the home screen until it is answered.
@@ -125,6 +132,8 @@ internal class TelevisionTestDriver : AutoCloseable {
         private set
 
     fun launch() {
+        // As in the television app's manifest; the library under test has none of its own.
+        context.applicationInfo.flags = context.applicationInfo.flags or ApplicationInfo.FLAG_SUPPORTS_RTL
         val component = ComponentName(context, TestTelevisionActivity::class.java)
         shadowOf(context.packageManager).addOrUpdateActivity(
             ActivityInfo().apply {

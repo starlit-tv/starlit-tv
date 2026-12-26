@@ -99,8 +99,16 @@ class TelevisionProfileTest {
             tv.capture("tab-$tab")
             assertTrue(tv.litOutlineAroundFocus() > 0.9f, "The $tab page does not show where the remote is")
             // A page may have taken the remote. Left always leads back to its entry in the menu.
-            repeat(3) { if (tv.focusedText() != tab) tv.press(KeyEvent.KEYCODE_DPAD_LEFT) }
-            assertEquals(tab, tv.focusedText())
+            fun returnToMenu() {
+                repeat(3) { if (tv.focusedText() != tab) tv.press(KeyEvent.KEYCODE_DPAD_LEFT) }
+                assertEquals(tab, tv.focusedText())
+            }
+            returnToMenu()
+            // Right enters the page like OK does, but keeps the viewer's place on it.
+            tv.press(KeyEvent.KEYCODE_DPAD_RIGHT)
+            assertTrue(tv.focusedText() != tab, "Right does not lead from $tab into its page")
+            assertTrue(tv.litOutlineAroundFocus() > 0.9f, "The $tab page does not show where the remote is after Right")
+            returnToMenu()
         }
     }
 

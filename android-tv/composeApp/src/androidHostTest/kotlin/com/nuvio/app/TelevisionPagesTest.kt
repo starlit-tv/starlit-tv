@@ -199,6 +199,45 @@ class TelevisionPagesTest {
         tv.awaitFocusOn("Search")
     }
 
+    @Test
+    fun leftAndRightCrossBetweenThePageAndTheMenuHoweverQuicklyTheyArePressed() = crossBetweenPageAndMenu(
+        towardsMenu = KeyEvent.KEYCODE_DPAD_LEFT,
+        towardsPage = KeyEvent.KEYCODE_DPAD_RIGHT,
+    )
+
+    @Test
+    @Config(qualifiers = "ar-ldrtl-w960dp-h540dp-land-television-xhdpi")
+    fun theMenuIsOnTheRightInARightToLeftLanguage() = crossBetweenPageAndMenu(
+        towardsMenu = KeyEvent.KEYCODE_DPAD_RIGHT,
+        towardsPage = KeyEvent.KEYCODE_DPAD_LEFT,
+    )
+
+    private fun crossBetweenPageAndMenu(towardsMenu: Int, towardsPage: Int) {
+        addonAnswers = CountDownLatch(1)
+        tv.launch()
+        tv.await("the remote to wait in the open menu") { tv.focusedText() != null }
+        val menuEntry = tv.focusedText()
+        addonAnswers.countDown()
+        tv.awaitFocusOn("Northern Lights")
+        // The menu is still closing when the first press comes.
+        repeat(3) {
+            tv.pressWithoutSettling(towardsMenu)
+            assertEquals(menuEntry, tv.focusedText())
+            tv.pressWithoutSettling(towardsPage)
+            assertEquals("Northern Lights", tv.focusedText())
+        }
+        tv.settle(1_000)
+
+        tv.press(towardsMenu)
+        assertEquals(menuEntry, tv.focusedText())
+        tv.press(towardsPage)
+        assertEquals("Northern Lights", tv.focusedText())
+        tv.press(towardsPage)
+        assertEquals("The Quiet Harbour", tv.focusedText())
+        tv.press(towardsMenu, towardsMenu)
+        assertEquals(menuEntry, tv.focusedText())
+    }
+
     private fun watchHalfOf(number: Int) {
         WatchProgressRepository.upsertPlaybackProgress(
             session = WatchProgressPlaybackSession(

@@ -79,11 +79,14 @@ internal fun TelevisionNavigationRail(
     tabs: List<AppScreenTab>,
     selectedTab: AppScreenTab,
     selectedTabFocus: FocusRequester,
+    pageFocus: FocusRequester,
     onTabSelected: (AppScreenTab) -> Unit,
     onSwitchProfile: (() -> Unit)?,
 ) {
     val colors = MaterialTheme.nuvio.colors
     var expanded by remember { mutableStateOf(false) }
+    // Focus search does not find the page by itself: the menu lies over it.
+    val leadsToPage = Modifier.focusProperties { end = pageFocus }
     val width by animateDpAsState(if (expanded) ExpandedRailWidth else TvRailWidth, tween(180))
     val open by animateFloatAsState(if (expanded) 1f else 0f, tween(180))
     Box(Modifier.fillMaxHeight()) {
@@ -124,7 +127,7 @@ internal fun TelevisionNavigationRail(
                         title = tab.railTitle(),
                         selected = selected,
                         expanded = expanded,
-                        modifier = if (selected) Modifier.focusRequester(selectedTabFocus) else Modifier,
+                        modifier = if (selected) leadsToPage.focusRequester(selectedTabFocus) else leadsToPage,
                         onClick = { onTabSelected(tab) },
                     ) { tint -> Icon(tab.railIcon(), contentDescription = null, tint = tint, modifier = Modifier.size(22.dp)) }
                 }
@@ -135,6 +138,7 @@ internal fun TelevisionNavigationRail(
                 val avatars by AvatarRepository.avatars.collectAsStateWithLifecycle()
                 RailItem(
                     title = stringResource(Res.string.tv_settings_switch_profile),
+                    modifier = leadsToPage,
                     selected = false,
                     expanded = expanded,
                     onClick = onSwitchProfile,
