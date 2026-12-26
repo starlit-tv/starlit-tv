@@ -3126,6 +3126,8 @@
     <string name="tv_settings_downloads_desc">Manage downloaded media</string>
     <string name="tv_settings_all">All settings</string>
     <string name="tv_settings_all_desc">Playback, privacy, tracking and appearance</string>
+    <string name="tv_settings_automatic_updates">Automatic updates</string>
+    <string name="tv_settings_automatic_updates_desc">Install new versions once you leave the app</string>
     <string name="tv_settings_licenses">Licenses and credits</string>
     <string name="tv_settings_licenses_desc">Open-source acknowledgements</string>
     <string name="mal_tv_sync_success">Connection synced to this Starlit profile. Load it from MyAnimeList settings on your TV.</string>

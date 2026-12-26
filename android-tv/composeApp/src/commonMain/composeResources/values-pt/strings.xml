@@ -2461,6 +2461,8 @@
     <string name="tv_settings_details_desc">Opções de apresentação dos metadados e episódios</string>
     <string name="tv_settings_downloads">Transferências</string>
     <string name="tv_settings_downloads_desc">Gerir os conteúdos transferidos</string>
+    <string name="tv_settings_automatic_updates">Atualizações automáticas</string>
+    <string name="tv_settings_automatic_updates_desc">Instalar novas versões depois de sair da aplicação</string>
     <string name="tv_settings_licenses">Licenças e créditos</string>
     <string name="tv_settings_licenses_desc">Créditos de software de código aberto</string>
     <string name="tv_settings_switch_profile">Mudar de perfil</string>

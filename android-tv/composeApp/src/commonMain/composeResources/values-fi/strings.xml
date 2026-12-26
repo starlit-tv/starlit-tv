@@ -3296,6 +3296,8 @@
     <string name="tv_settings_details_desc">Metatietojen ja jaksojen näyttöasetukset</string>
     <string name="tv_settings_downloads">Lataukset</string>
     <string name="tv_settings_downloads_desc">Hallinnoi ladattua mediaa</string>
+    <string name="tv_settings_automatic_updates">Automaattiset päivitykset</string>
+    <string name="tv_settings_automatic_updates_desc">Asenna uudet versiot, kun poistut sovelluksesta</string>
     <string name="tv_settings_licenses">Lisenssit ja hyvitykset</string>
     <string name="tv_settings_licenses_desc">Avoimen lähdekoodin tunnustukset</string>
     <string name="tv_settings_switch_profile">Vaihda profiilia</string>

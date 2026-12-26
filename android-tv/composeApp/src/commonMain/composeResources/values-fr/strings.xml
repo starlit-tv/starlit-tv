@@ -2223,6 +2223,8 @@
     <string name="tv_settings_details_desc">Options d'affichage des métadonnées et des épisodes</string>
     <string name="tv_settings_downloads">Téléchargements</string>
     <string name="tv_settings_downloads_desc">Gérer les médias téléchargés</string>
+    <string name="tv_settings_automatic_updates">Mises à jour automatiques</string>
+    <string name="tv_settings_automatic_updates_desc">Installer les nouvelles versions après avoir quitté l’application</string>
     <string name="tv_settings_licenses">Licences et crédits</string>
     <string name="tv_settings_licenses_desc">Remerciements open source</string>
     <string name="tv_settings_switch_profile">Changer de profil</string>

@@ -3338,6 +3338,8 @@ Had permintaan</string>
     <string name="tv_settings_details_desc">Metadata dan pilihan paparan episod</string>
     <string name="tv_settings_downloads">Muat Turun</string>
     <string name="tv_settings_downloads_desc">Urus media yang dimuat turun</string>
+    <string name="tv_settings_automatic_updates">Kemas kini automatik</string>
+    <string name="tv_settings_automatic_updates_desc">Pasang versi baharu selepas anda keluar daripada aplikasi</string>
     <string name="tv_settings_licenses">Lesen dan kredit</string>
     <string name="tv_settings_licenses_desc">Pengakuan sumber terbuka</string>
     <string name="tv_settings_switch_profile">Tukar profil</string>

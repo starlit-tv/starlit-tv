@@ -2406,6 +2406,8 @@ Bu özelliği tamamen kendi sorumluluğunuzda kullanırsınız. P2P istediğiniz
     <string name="tv_settings_details_desc">Meta veriler ve bölüm görüntüleme seçenekleri</string>
     <string name="tv_settings_downloads">İndirilenler</string>
     <string name="tv_settings_downloads_desc">İndirilen medyayı yönet</string>
+    <string name="tv_settings_automatic_updates">Otomatik güncellemeler</string>
+    <string name="tv_settings_automatic_updates_desc">Uygulamadan çıktıktan sonra yeni sürümleri yükle</string>
     <string name="tv_settings_licenses">Lisanslar ve krediler</string>
     <string name="tv_settings_licenses_desc">Açık kaynak bildirimleri</string>
     <string name="tv_settings_switch_profile">Profili değiştir</string>

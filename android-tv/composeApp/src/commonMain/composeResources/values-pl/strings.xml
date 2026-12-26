@@ -2553,6 +2553,8 @@
     <string name="tv_settings_details_desc">Opcje wyświetlania metadanych i odcinków</string>
     <string name="tv_settings_downloads">Pobrane</string>
     <string name="tv_settings_downloads_desc">Zarządzaj pobranymi multimediami</string>
+    <string name="tv_settings_automatic_updates">Automatyczne aktualizacje</string>
+    <string name="tv_settings_automatic_updates_desc">Instaluj nowe wersje po wyjściu z aplikacji</string>
     <string name="tv_settings_licenses">Licencje i kredyty</string>
     <string name="tv_settings_licenses_desc">Podziękowania dla open source</string>
     <string name="tv_settings_switch_profile">Przełącz profil</string>

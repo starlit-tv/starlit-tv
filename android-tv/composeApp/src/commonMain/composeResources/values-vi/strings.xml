@@ -2632,6 +2632,8 @@
     <string name="tv_settings_details_desc">Tùy chọn hiển thị tập và siêu dữ liệu</string>
     <string name="tv_settings_downloads">Tải xuống</string>
     <string name="tv_settings_downloads_desc">Quản lý phương tiện đã tải xuống</string>
+    <string name="tv_settings_automatic_updates">Cập nhật tự động</string>
+    <string name="tv_settings_automatic_updates_desc">Cài đặt phiên bản mới sau khi bạn rời ứng dụng</string>
     <string name="tv_settings_licenses">Giấy phép và tín dụng</string>
     <string name="tv_settings_licenses_desc">Xác nhận nguồn mở</string>
     <string name="tv_settings_switch_profile">Chuyển đổi cấu hình</string>

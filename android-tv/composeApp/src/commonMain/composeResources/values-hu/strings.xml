@@ -2383,6 +2383,8 @@
     <string name="tv_settings_details_desc">Metaadatok és epizódmegjelenítési lehetőségek</string>
     <string name="tv_settings_downloads">Letöltések</string>
     <string name="tv_settings_downloads_desc">Letöltött média kezelése</string>
+    <string name="tv_settings_automatic_updates">Automatikus frissítések</string>
+    <string name="tv_settings_automatic_updates_desc">Új verziók telepítése az alkalmazásból való kilépés után</string>
     <string name="tv_settings_licenses">Licencek és kreditek</string>
     <string name="tv_settings_licenses_desc">Nyílt forráskódú elismerések</string>
     <string name="tv_settings_switch_profile">Profilváltás</string>

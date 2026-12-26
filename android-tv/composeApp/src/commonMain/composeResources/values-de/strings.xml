@@ -1482,6 +1482,8 @@
     <string name="tv_settings_details_desc">Metadaten- und Episodenanzeigeoptionen</string>
     <string name="tv_settings_downloads">Downloads</string>
     <string name="tv_settings_downloads_desc">Heruntergeladene Medien verwalten</string>
+    <string name="tv_settings_automatic_updates">Automatische Updates</string>
+    <string name="tv_settings_automatic_updates_desc">Neue Versionen nach dem Verlassen der App installieren</string>
     <string name="tv_settings_licenses">Lizenzen und Credits</string>
     <string name="tv_settings_licenses_desc">Open-Source-Danksagungen</string>
     <string name="tv_settings_switch_profile">Profil wechseln</string>

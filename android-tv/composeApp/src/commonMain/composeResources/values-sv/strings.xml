@@ -3296,6 +3296,8 @@
     <string name="tv_settings_details_desc">Visningsalternativ för metadata och avsnitt</string>
     <string name="tv_settings_downloads">Nedladdningar</string>
     <string name="tv_settings_downloads_desc">Hantera nedladdade media</string>
+    <string name="tv_settings_automatic_updates">Automatiska uppdateringar</string>
+    <string name="tv_settings_automatic_updates_desc">Installera nya versioner när du har lämnat appen</string>
     <string name="tv_settings_licenses">Licenser och krediter</string>
     <string name="tv_settings_licenses_desc">Erkännanden med öppen källkod</string>
     <string name="tv_settings_switch_profile">Byt profil</string>

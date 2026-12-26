@@ -12,6 +12,7 @@ import coil3.request.CachePolicy
 import coil3.request.crossfade
 import coil3.svg.SvgDecoder
 import com.nuvio.app.core.poster.CustomPosterFallbackInterceptor
+import com.nuvio.app.features.updater.AndroidUnusedAppUpdateInstaller
 
 /**
  * Custom Application class that implements [SingletonImageLoader.Factory] to guarantee
@@ -26,6 +27,7 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
         // Cold starts triggered by notifications have no Activity yet. Detect the
         // standalone TV package before shared app/notification policy is accessed.
         AndroidTelevisionRuntime.initialize(packageName)
+        if (AndroidTelevisionRuntime.active) AndroidUnusedAppUpdateInstaller.register(this)
     }
 
     override fun newImageLoader(context: android.content.Context): ImageLoader {

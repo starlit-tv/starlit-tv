@@ -2168,6 +2168,8 @@
     <string name="tv_settings_details_desc">メタデータとエピソードの表示オプション</string>
     <string name="tv_settings_downloads">ダウンロード</string>
     <string name="tv_settings_downloads_desc">ダウンロードしたメディアを管理する</string>
+    <string name="tv_settings_automatic_updates">自動アップデート</string>
+    <string name="tv_settings_automatic_updates_desc">アプリを離れた後に新しいバージョンをインストールします</string>
     <string name="tv_settings_licenses">ライセンスとクレジット</string>
     <string name="tv_settings_licenses_desc">オープンソースの謝辞</string>
     <string name="tv_settings_switch_profile">スイッチプロファイル</string>

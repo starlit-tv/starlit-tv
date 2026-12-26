@@ -2563,6 +2563,8 @@ Du bruker denne funksjonen helt på eget ansvar. P2P kan deaktiveres når som he
     <string name="tv_settings_details_desc">Visningsalternativer for metadata og episode</string>
     <string name="tv_settings_downloads">Nedlastinger</string>
     <string name="tv_settings_downloads_desc">Administrer nedlastede medier</string>
+    <string name="tv_settings_automatic_updates">Automatiske oppdateringer</string>
+    <string name="tv_settings_automatic_updates_desc">Installer nye versjoner når du har forlatt appen</string>
     <string name="tv_settings_licenses">Lisenser og kreditter</string>
     <string name="tv_settings_licenses_desc">Åpen kildekode erkjennelser</string>
     <string name="tv_settings_switch_profile">Bytt profil</string>

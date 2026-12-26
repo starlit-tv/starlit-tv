@@ -3323,6 +3323,8 @@
     <string name="tv_settings_details_desc">元数据和剧集显示选项</string>
     <string name="tv_settings_downloads">下载</string>
     <string name="tv_settings_downloads_desc">管理下载的媒体</string>
+    <string name="tv_settings_automatic_updates">自动更新</string>
+    <string name="tv_settings_automatic_updates_desc">离开应用后安装新版本</string>
     <string name="tv_settings_licenses">许可证和积分</string>
     <string name="tv_settings_licenses_desc">开源致谢</string>
     <string name="tv_settings_switch_profile">切换配置文件</string>

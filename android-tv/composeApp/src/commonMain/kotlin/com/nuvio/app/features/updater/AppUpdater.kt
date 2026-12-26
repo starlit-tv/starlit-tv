@@ -71,6 +71,7 @@ class AppUpdaterController internal constructor(
     private var autoCheckStarted = false
     private var updateCheckJob: Job? = null
     private var downloadJob: Job? = null
+    private var installWhenDownloaded = false
 
     init {
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -95,11 +96,11 @@ class AppUpdaterController internal constructor(
             return
         }
         autoCheckStarted = true
-        checkForUpdates(force = false, showNoUpdateFeedback = false)
         scope.launch {
+            AppUpdaterPlatform.deleteFinishedUpdates()
             while (true) {
-                delay(6 * 60 * 60 * 1000L)
                 checkForUpdates(force = false, showNoUpdateFeedback = false)
+                delay(6 * 60 * 60 * 1000L)
             }
         }
     }
@@ -114,7 +115,10 @@ class AppUpdaterController internal constructor(
             return
         }
 
-        if (_uiState.value.isDownloading) return
+        if (_uiState.value.isDownloading) {
+            if (force) _uiState.update { it.copy(showDialog = true) }
+            return
+        }
         updateCheckJob?.cancel()
         val channel = preferences.channel.value
         updateCheckJob = scope.launch {
@@ -139,7 +143,9 @@ class AppUpdaterController internal constructor(
                     VersionUtils.isRemoteNewer(update.tag, AppUpdaterPlatform.currentVersionName)
                 }
                 val ignored = ignoredTag != null && ignoredTag == update.tag
-                val shouldShowDialog = remoteNewer && (force || !ignored)
+                val downloadsItself = remoteNewer && !force && AppUpdaterPlatform.supportsAutomaticUpdates &&
+                    AppUpdaterPlatform.isAutomaticUpdateEnabled()
+                val shouldShowDialog = remoteNewer && !downloadsItself && (force || !ignored)
 
                 _uiState.update { state ->
                     state.copy(
@@ -151,12 +157,15 @@ class AppUpdaterController internal constructor(
                         downloadedUpdatePath = state.downloadedUpdatePath.takeIf {
                             remoteNewer && state.update?.tag == update.tag
                         },
-                        showDialog = shouldShowDialog,
+                        showDialog = shouldShowDialog || (downloadsItself && state.showDialog),
                         showInstallPermissionDialog = false,
                         errorMessage = null,
                     )
                 }
 
+                if (downloadsItself && _uiState.value.downloadedUpdatePath == null) {
+                    startDownload(inBackground = true)
+                }
                 if (showNoUpdateFeedback && !remoteNewer) {
                     NuvioToastController.show(noUpdateMessage(channel))
                 }
@@ -214,7 +223,14 @@ class AppUpdaterController internal constructor(
     }
 
     fun downloadUpdate() {
+        // The viewer asked for an update that is already on its way: install it when it arrives.
+        if (_uiState.value.isDownloading) installWhenDownloaded = true
+        startDownload(inBackground = false)
+    }
+
+    private fun startDownload(inBackground: Boolean) {
         if (_uiState.value.isDownloading) return
+        installWhenDownloaded = !inBackground
         val update = _uiState.value.update ?: return
         if (_uiState.value.isDebugTest) {
             runDebugDownloadTest()
@@ -266,21 +282,33 @@ class AppUpdaterController internal constructor(
                         downloadProgress = 1f,
                         downloadedUpdatePath = path,
                         errorMessage = null,
+                        showDialog = true,
                     )
                 }
-                installDownloadedUpdate()
+                if (installWhenDownloaded) installDownloadedUpdate() else AppUpdaterPlatform.installWhenUnused(path)
             }.onFailure { error ->
                 _uiState.update { state ->
                     state.copy(
                         isDownloading = false,
                         downloadProgress = null,
                         downloadedUpdatePath = null,
-                        errorMessage = error.message ?: getString(Res.string.updates_download_failed),
-                        showDialog = true,
+                        // Nobody asked for a background download, so its failure waits for the next check.
+                        errorMessage = if (installWhenDownloaded) {
+                            error.message ?: getString(Res.string.updates_download_failed)
+                        } else {
+                            null
+                        },
+                        showDialog = installWhenDownloaded,
                     )
                 }
             }
         }
+    }
+
+    fun setAutomaticUpdatesEnabled(enabled: Boolean) {
+        AppUpdaterPlatform.setAutomaticUpdateEnabled(enabled)
+        if (enabled) checkForUpdates(force = false, showNoUpdateFeedback = false)
+        else AppUpdaterPlatform.installWhenUnused(null)
     }
 
     fun installDownloadedUpdate() {

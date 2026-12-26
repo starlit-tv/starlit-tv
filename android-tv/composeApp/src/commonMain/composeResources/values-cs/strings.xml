@@ -2509,6 +2509,8 @@
     <string name="tv_settings_details_desc">Možnosti zobrazení metadat a epizod</string>
     <string name="tv_settings_downloads">Stažené položky</string>
     <string name="tv_settings_downloads_desc">Správa stažených médií</string>
+    <string name="tv_settings_automatic_updates">Automatické aktualizace</string>
+    <string name="tv_settings_automatic_updates_desc">Instalovat nové verze po opuštění aplikace</string>
     <string name="tv_settings_licenses">Licence a kredity</string>
     <string name="tv_settings_licenses_desc">Open source poděkování</string>
     <string name="tv_settings_switch_profile">Přepnout profil</string>

@@ -2638,6 +2638,8 @@
     <string name="tv_settings_details_desc">মেটাডেটা এবং পর্ব প্রদর্শনের বিকল্প</string>
     <string name="tv_settings_downloads">ডাউনলোড</string>
     <string name="tv_settings_downloads_desc">ডাউনলোড করা মিডিয়া পরিচালনা করুন</string>
+    <string name="tv_settings_automatic_updates">স্বয়ংক্রিয় আপডেট</string>
+    <string name="tv_settings_automatic_updates_desc">অ্যাপ থেকে বেরোনোর পর নতুন সংস্করণ ইনস্টল করুন</string>
     <string name="tv_settings_licenses">লাইসেন্স এবং ক্রেডিট</string>
     <string name="tv_settings_licenses_desc">ওপেন সোর্স স্বীকৃতি</string>
     <string name="tv_settings_switch_profile">প্রোফাইল পরিবর্তন করুন</string>

@@ -3296,6 +3296,8 @@
     <string name="tv_settings_details_desc">메타데이터 및 에피소드 표시 옵션</string>
     <string name="tv_settings_downloads">다운로드</string>
     <string name="tv_settings_downloads_desc">다운로드한 미디어 관리</string>
+    <string name="tv_settings_automatic_updates">자동 업데이트</string>
+    <string name="tv_settings_automatic_updates_desc">앱을 나간 후 새 버전을 설치합니다</string>
     <string name="tv_settings_licenses">라이선스 및 크레딧</string>
     <string name="tv_settings_licenses_desc">오픈소스 승인</string>
     <string name="tv_settings_switch_profile">프로필 전환</string>

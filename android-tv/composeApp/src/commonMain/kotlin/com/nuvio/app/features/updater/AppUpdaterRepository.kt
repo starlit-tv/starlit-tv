@@ -92,6 +92,9 @@ internal object AppUpdaterRepository {
         if (response.status !in 200..299) {
             error(getString(Res.string.updates_github_api_error, response.status))
         }
+        source.appReleases?.let { naming ->
+            return@runCatching selectAppRelease(response.body, naming) ?: throw NoChannelReleaseException()
+        }
         selectUpdate(
             responseBody = response.body,
             channel = channel,
@@ -132,6 +135,36 @@ internal object AppUpdaterRepository {
         error("No release repositories configured")
     }
 
+    /**
+     * The newest release of one app in a repository that also publishes others. Releases without the
+     * app's own file, or without the checksum the download is verified against, are passed over.
+     */
+    internal fun selectAppRelease(responseBody: String, naming: AppReleaseNaming): AppUpdate? =
+        json.decodeFromString<List<GitHubReleaseDto>>(responseBody)
+            .filterNot(GitHubReleaseDto::draft)
+            .mapNotNull { release ->
+                val name = naming.tag.matchEntire(release.tagName.orEmpty())?.groupValues?.get(1)
+                    ?: return@mapNotNull null
+                val version = VersionUtils.parse(name) ?: return@mapNotNull null
+                val asset = release.assets.firstOrNull { it.name == naming.assetName(name) }
+                val checksum = asset?.sha256() ?: return@mapNotNull null
+                version to AppUpdate(
+                    tag = name,
+                    title = release.name?.takeIf(String::isNotBlank) ?: name,
+                    notes = release.body.orEmpty(),
+                    releaseUrl = release.htmlUrl,
+                    assetName = asset.name,
+                    assetUrl = asset.browserDownloadUrl,
+                    assetSizeBytes = asset.size,
+                    sha256 = checksum,
+                )
+            }
+            .maxByOrNull { (version, _) -> version }
+            ?.second
+
+    private fun GitHubAssetDto.sha256(): String? =
+        digest?.removePrefix("sha256:")?.takeIf { it.matches(Regex("[a-fA-F0-9]{64}")) }
+
     internal fun releasePath(channel: UpdateChannel): String = when (channel) {
         UpdateChannel.STABLE -> "releases/latest"
         UpdateChannel.BETA -> "releases?per_page=100"
@@ -169,9 +202,7 @@ internal object AppUpdaterRepository {
                         downloadUrl = if (useApiAssetUrls) candidate.url ?: candidate.browserDownloadUrl else candidate.browserDownloadUrl,
                         size = candidate.size,
                         contentType = candidate.contentType,
-                        sha256 = candidate.digest?.removePrefix("sha256:")?.takeIf {
-                            it.matches(Regex("[a-fA-F0-9]{64}"))
-                        },
+                        sha256 = candidate.sha256(),
                     )
                 },
                 selector = selector,

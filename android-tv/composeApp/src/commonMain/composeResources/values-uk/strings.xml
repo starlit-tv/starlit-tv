@@ -3336,6 +3336,8 @@
     <string name="tv_settings_details_desc">Опції відображення метаданих і епізодів</string>
     <string name="tv_settings_downloads">Завантаження</string>
     <string name="tv_settings_downloads_desc">Керування завантаженими мультимедійними файлами</string>
+    <string name="tv_settings_automatic_updates">Автоматичні оновлення</string>
+    <string name="tv_settings_automatic_updates_desc">Встановлювати нові версії після виходу із застосунку</string>
     <string name="tv_settings_licenses">Ліцензії та кредити</string>
     <string name="tv_settings_licenses_desc">Подяка з відкритим кодом</string>
     <string name="tv_settings_switch_profile">Змінити профіль</string>

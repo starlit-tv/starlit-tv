@@ -990,6 +990,8 @@
     <string name="tv_settings_details_desc">אפשרויות הצגת מטא נתונים ופרק</string>
     <string name="tv_settings_downloads">הורדות</string>
     <string name="tv_settings_downloads_desc">נהל מדיה שהורדת</string>
+    <string name="tv_settings_automatic_updates">עדכונים אוטומטיים</string>
+    <string name="tv_settings_automatic_updates_desc">התקנת גרסאות חדשות אחרי היציאה מהאפליקציה</string>
     <string name="tv_settings_licenses">רישיונות וזיכויים</string>
     <string name="tv_settings_licenses_desc">תודות בקוד פתוח</string>
     <string name="tv_settings_switch_profile">החלף פרופיל</string>

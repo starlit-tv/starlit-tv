@@ -3300,6 +3300,8 @@
     <string name="tv_settings_details_desc">మెటాడేటా మరియు ఎపిసోడ్ ప్రదర్శన ఎంపికలు</string>
     <string name="tv_settings_downloads">డౌన్‌లోడ్‌లు</string>
     <string name="tv_settings_downloads_desc">డౌన్‌లోడ్ చేయబడిన మీడియాను నిర్వహించండి</string>
+    <string name="tv_settings_automatic_updates">ఆటోమేటిక్ అప్‌డేట్‌లు</string>
+    <string name="tv_settings_automatic_updates_desc">యాప్ నుండి బయటకు వచ్చాక కొత్త వెర్షన్‌లను ఇన్‌స్టాల్ చేయండి</string>
     <string name="tv_settings_licenses">లైసెన్స్‌లు మరియు క్రెడిట్‌లు</string>
     <string name="tv_settings_licenses_desc">ఓపెన్ సోర్స్ రసీదులు</string>
     <string name="tv_settings_switch_profile">ప్రొఫైల్‌ని మార్చండి</string>

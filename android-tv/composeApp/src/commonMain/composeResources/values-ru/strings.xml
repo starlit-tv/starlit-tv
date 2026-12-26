@@ -2501,6 +2501,8 @@
     <string name="tv_settings_details_desc">Параметры отображения метаданных и эпизодов</string>
     <string name="tv_settings_downloads">Загрузки</string>
     <string name="tv_settings_downloads_desc">Управление загруженными медиафайлами</string>
+    <string name="tv_settings_automatic_updates">Автоматические обновления</string>
+    <string name="tv_settings_automatic_updates_desc">Устанавливать новые версии после выхода из приложения</string>
     <string name="tv_settings_licenses">Лицензии и кредиты</string>
     <string name="tv_settings_licenses_desc">Благодарности из открытого источника</string>
     <string name="tv_settings_switch_profile">Переключить профиль</string>

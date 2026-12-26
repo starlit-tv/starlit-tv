@@ -3300,6 +3300,8 @@
     <string name="tv_settings_details_desc">متادیتا و گزینه های نمایش قسمت</string>
     <string name="tv_settings_downloads">دانلودها</string>
     <string name="tv_settings_downloads_desc">رسانه دانلود شده را مدیریت کنید</string>
+    <string name="tv_settings_automatic_updates">به‌روزرسانی خودکار</string>
+    <string name="tv_settings_automatic_updates_desc">نصب نسخه‌های جدید پس از خروج از برنامه</string>
     <string name="tv_settings_licenses">مجوزها و اعتبارات</string>
     <string name="tv_settings_licenses_desc">قدردانی های منبع باز</string>
     <string name="tv_settings_switch_profile">تغییر نمایه</string>

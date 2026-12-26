@@ -2181,6 +2181,8 @@
     <string name="tv_settings_details_desc">Opțiuni de afișare a metadatelor și a episoadelor</string>
     <string name="tv_settings_downloads">Descărcări</string>
     <string name="tv_settings_downloads_desc">Gestionați conținutul media descărcat</string>
+    <string name="tv_settings_automatic_updates">Actualizări automate</string>
+    <string name="tv_settings_automatic_updates_desc">Instalează versiunile noi după ce ieși din aplicație</string>
     <string name="tv_settings_licenses">Licențe și credite</string>
     <string name="tv_settings_licenses_desc">Recunoștințe open-source</string>
     <string name="tv_settings_switch_profile">Schimbați profilul</string>

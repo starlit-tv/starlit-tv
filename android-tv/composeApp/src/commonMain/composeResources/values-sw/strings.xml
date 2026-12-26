@@ -3296,6 +3296,8 @@
     <string name="tv_settings_details_desc">Metadata na chaguo za maonyesho ya kipindi</string>
     <string name="tv_settings_downloads">Vipakuliwa</string>
     <string name="tv_settings_downloads_desc">Dhibiti midia iliyopakuliwa</string>
+    <string name="tv_settings_automatic_updates">Masasisho ya kiotomatiki</string>
+    <string name="tv_settings_automatic_updates_desc">Sakinisha matoleo mapya baada ya kuondoka kwenye programu</string>
     <string name="tv_settings_licenses">Leseni na mikopo</string>
     <string name="tv_settings_licenses_desc">Shukrani za chanzo huria</string>
     <string name="tv_settings_switch_profile">Badili wasifu</string>

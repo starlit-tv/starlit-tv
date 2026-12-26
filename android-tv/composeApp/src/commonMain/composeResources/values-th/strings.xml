@@ -3323,6 +3323,8 @@
     <string name="tv_settings_details_desc">ตัวเลือกการแสดงข้อมูลเมตาและตอน</string>
     <string name="tv_settings_downloads">ดาวน์โหลด</string>
     <string name="tv_settings_downloads_desc">จัดการสื่อที่ดาวน์โหลด</string>
+    <string name="tv_settings_automatic_updates">อัปเดตอัตโนมัติ</string>
+    <string name="tv_settings_automatic_updates_desc">ติดตั้งเวอร์ชันใหม่หลังจากคุณออกจากแอป</string>
     <string name="tv_settings_licenses">ใบอนุญาตและเครดิต</string>
     <string name="tv_settings_licenses_desc">การรับทราบโอเพ่นซอร์ส</string>
     <string name="tv_settings_switch_profile">สลับโปรไฟล์</string>

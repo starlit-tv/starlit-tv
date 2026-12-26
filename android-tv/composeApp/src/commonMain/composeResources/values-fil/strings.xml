@@ -3340,6 +3340,8 @@ Nagbalik ang</string>
     <string name="tv_settings_details_desc">Metadata at mga opsyon sa pagpapakita ng episode</string>
     <string name="tv_settings_downloads">Mga Download</string>
     <string name="tv_settings_downloads_desc">Pamahalaan ang na-download na media</string>
+    <string name="tv_settings_automatic_updates">Awtomatikong pag-update</string>
+    <string name="tv_settings_automatic_updates_desc">I-install ang mga bagong bersyon paglabas mo sa app</string>
     <string name="tv_settings_licenses">Mga lisensya at kredito</string>
     <string name="tv_settings_licenses_desc">Open-source na mga pagkilala</string>
     <string name="tv_settings_switch_profile">Lumipat ng profile</string>

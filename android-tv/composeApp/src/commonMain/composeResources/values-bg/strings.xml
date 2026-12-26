@@ -2487,6 +2487,8 @@
     <string name="tv_settings_details_desc">Опции за показване на метаданни и епизоди</string>
     <string name="tv_settings_downloads">Изтегляния</string>
     <string name="tv_settings_downloads_desc">Управление на изтеглени медии</string>
+    <string name="tv_settings_automatic_updates">Автоматични актуализации</string>
+    <string name="tv_settings_automatic_updates_desc">Инсталиране на нови версии след излизане от приложението</string>
     <string name="tv_settings_licenses">Лицензи и кредити</string>
     <string name="tv_settings_licenses_desc">Благодарности с отворен код</string>
     <string name="tv_settings_switch_profile">Превключване на профила</string>

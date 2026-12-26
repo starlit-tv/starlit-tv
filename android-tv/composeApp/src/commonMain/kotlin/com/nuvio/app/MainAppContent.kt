@@ -1319,6 +1319,7 @@ internal fun MainAppContent(
         AppUpdaterHost(
             controller = appUpdaterController,
             modifier = Modifier.fillMaxSize(),
+            canInterrupt = currentRoute !is PlayerRoute,
         ) {
             Box(
                 modifier = Modifier
@@ -1509,6 +1510,7 @@ internal fun MainAppContent(
                                 } else {
                                     null
                                 },
+                                onAutomaticUpdatesChange = appUpdaterController::setAutomaticUpdatesEnabled,
                                 onTestUpdateBannerClick = if (
                                     AppFeaturePolicy.inAppUpdaterEnabled && AppUpdaterPlatform.isDebugBuild
                                 ) {

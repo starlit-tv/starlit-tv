@@ -3303,6 +3303,8 @@
     <string name="tv_settings_details_desc">மெட்டாடேட்டா மற்றும் எபிசோட் காட்சி விருப்பங்கள்</string>
     <string name="tv_settings_downloads">பதிவிறக்கங்கள்</string>
     <string name="tv_settings_downloads_desc">பதிவிறக்கம் செய்யப்பட்ட மீடியாவை நிர்வகிக்கவும்</string>
+    <string name="tv_settings_automatic_updates">தானியங்கி புதுப்பிப்புகள்</string>
+    <string name="tv_settings_automatic_updates_desc">பயன்பாட்டிலிருந்து வெளியேறிய பின் புதிய பதிப்புகளை நிறுவும்</string>
     <string name="tv_settings_licenses">உரிமங்கள் மற்றும் வரவுகள்</string>
     <string name="tv_settings_licenses_desc">திறந்த மூல ஒப்புதல்கள்</string>
     <string name="tv_settings_switch_profile">சுயவிவரத்தை மாற்றவும்</string>

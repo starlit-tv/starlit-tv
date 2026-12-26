@@ -2627,6 +2627,8 @@
     <string name="tv_settings_details_desc">Možnosti zobrazenia metadát a epizód</string>
     <string name="tv_settings_downloads">Stiahnuté</string>
     <string name="tv_settings_downloads_desc">Spravujte stiahnuté médiá</string>
+    <string name="tv_settings_automatic_updates">Automatické aktualizácie</string>
+    <string name="tv_settings_automatic_updates_desc">Inštalovať nové verzie po opustení aplikácie</string>
     <string name="tv_settings_licenses">Licencie a kredity</string>
     <string name="tv_settings_licenses_desc">Open source poďakovanie</string>
     <string name="tv_settings_switch_profile">Prepnúť profil</string>

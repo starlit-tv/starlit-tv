@@ -2570,6 +2570,8 @@ Utilizas esta función bajo tu propia responsabilidad. P2P se puede desactivar e
     <string name="tv_settings_details_desc">Opciones de visualización de episodios y metadatos</string>
     <string name="tv_settings_downloads">Descargas</string>
     <string name="tv_settings_downloads_desc">Administrar medios descargados</string>
+    <string name="tv_settings_automatic_updates">Actualizaciones automáticas</string>
+    <string name="tv_settings_automatic_updates_desc">Instalar las versiones nuevas al salir de la aplicación</string>
     <string name="tv_settings_licenses">Licencias y créditos</string>
     <string name="tv_settings_licenses_desc">Agradecimientos de código abierto</string>
     <string name="tv_settings_switch_profile">Cambiar perfil</string>

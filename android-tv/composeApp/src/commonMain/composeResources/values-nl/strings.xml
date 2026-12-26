@@ -2514,6 +2514,8 @@
     <string name="tv_settings_details_desc">Weergaveopties voor metadata en afleveringen</string>
     <string name="tv_settings_downloads">Downloaden</string>
     <string name="tv_settings_downloads_desc">Beheer gedownloade media</string>
+    <string name="tv_settings_automatic_updates">Automatische updates</string>
+    <string name="tv_settings_automatic_updates_desc">Nieuwe versies installeren nadat je de app hebt verlaten</string>
     <string name="tv_settings_licenses">Licenties en tegoeden</string>
     <string name="tv_settings_licenses_desc">Open source-bevestigingen</string>
     <string name="tv_settings_switch_profile">Profiel wisselen</string>

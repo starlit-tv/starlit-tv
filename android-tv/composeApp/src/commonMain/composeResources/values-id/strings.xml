@@ -1703,6 +1703,8 @@
     <string name="tv_settings_details_desc">Opsi tampilan metadata dan episode</string>
     <string name="tv_settings_downloads">Unduhan</string>
     <string name="tv_settings_downloads_desc">Kelola media yang diunduh</string>
+    <string name="tv_settings_automatic_updates">Pembaruan otomatis</string>
+    <string name="tv_settings_automatic_updates_desc">Pasang versi baru setelah Anda keluar dari aplikasi</string>
     <string name="tv_settings_licenses">Lisensi dan kredit</string>
     <string name="tv_settings_licenses_desc">Ucapan terima kasih sumber terbuka</string>
     <string name="tv_settings_switch_profile">Ganti profil</string>

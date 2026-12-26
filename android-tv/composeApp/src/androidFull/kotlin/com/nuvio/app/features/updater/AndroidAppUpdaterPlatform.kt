@@ -1,5 +1,6 @@
 package com.nuvio.app.features.updater
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -8,6 +9,8 @@ import android.os.Build
 import android.provider.Settings
 import android.util.AtomicFile
 import androidx.core.content.FileProvider
+import androidx.core.content.pm.PackageInfoCompat
+import com.nuvio.app.AndroidTelevisionRuntime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -27,8 +30,10 @@ import java.util.concurrent.TimeUnit
 
 object AndroidAppUpdaterPlatform {
     private const val preferencesName = "nuvio_updater"
+    private const val updateDirectoryName = "updates"
     private const val ignoredTagKey = "ignored_release_tag"
     private const val updateChannelKey = "update_channel"
+    private const val automaticUpdatesKey = "automatic_updates"
 
     private val httpClient = OkHttpClient.Builder()
         .connectTimeout(60, TimeUnit.SECONDS)
@@ -66,8 +71,25 @@ object AndroidAppUpdaterPlatform {
         preferences().edit().putString(updateChannelKey, channel).apply()
     }
 
+    fun isAutomaticUpdateEnabled(): Boolean = preferences().getBoolean(automaticUpdatesKey, true)
+
+    fun setAutomaticUpdateEnabled(enabled: Boolean) {
+        preferences().edit().putBoolean(automaticUpdatesKey, enabled).apply()
+    }
+
     fun deleteDownloadedUpdate(path: String) {
         File(path).delete()
+    }
+
+    suspend fun deleteFinishedUpdates() = withContext(Dispatchers.IO) {
+        val context = appContext ?: return@withContext
+        val installed = context.packageManager.getPackageInfo(context.packageName, 0)
+        File(context.cacheDir, updateDirectoryName).listFiles().orEmpty().forEach { file ->
+            val waiting = context.packageManager.getPackageArchiveInfo(file.path, 0)
+            val stillNeeded = waiting?.packageName == context.packageName &&
+                PackageInfoCompat.getLongVersionCode(waiting) > PackageInfoCompat.getLongVersionCode(installed)
+            if (!stillNeeded) file.delete()
+        }
     }
 
     suspend fun downloadUpdateAsset(
@@ -83,9 +105,15 @@ object AndroidAppUpdaterPlatform {
             val context = requireContext()
             val sanitizedName = assetName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
             val safeName = sanitizedName.takeUnless { it.isBlank() || it == "." || it == ".." } ?: "update.apk"
-            val updateDirectory = File(context.cacheDir, "updates")
+            val updateDirectory = File(context.cacheDir, updateDirectoryName)
             check(updateDirectory.isDirectory || updateDirectory.mkdirs()) { "Unable to create update cache." }
             val destination = File(updateDirectory, safeName)
+            // Downloaded before the app was closed, and complete: downloads are published only once verified.
+            if (AndroidTelevisionRuntime.active && destination.isFile &&
+                sha256(destination).equals(expectedSha256, ignoreCase = true)
+            ) {
+                return@runCatching destination.absolutePath
+            }
             val tempFile = File.createTempFile("apk-${safeName.take(40)}-", ".part", updateDirectory)
 
             try {
@@ -159,20 +187,24 @@ object AndroidAppUpdaterPlatform {
         }
 
         // Verify the committed file as some Android filesystem implementations can fail a rename silently.
-        val committedDigest = MessageDigest.getInstance("SHA-256")
-        destination.inputStream().use { input ->
+        val committedSha256 = sha256(destination)
+        check(destination.length() == tempFile.length() && committedSha256 == expectedSha256) {
+            "Update installation file could not be committed safely."
+        }
+    }
+
+    private suspend fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
             val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
             while (true) {
                 currentCoroutineContext().ensureActive()
                 val read = input.read(buffer)
                 if (read < 0) break
-                if (read > 0) committedDigest.update(buffer, 0, read)
+                if (read > 0) digest.update(buffer, 0, read)
             }
         }
-        val committedSha256 = committedDigest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
-        check(destination.length() == tempFile.length() && committedSha256 == expectedSha256) {
-            "Update installation file could not be committed safely."
-        }
+        return digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
     }
 
     fun canRequestPackageInstalls(): Boolean {
@@ -195,7 +227,12 @@ object AndroidAppUpdaterPlatform {
             Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
             Uri.parse("package:${context.packageName}"),
         ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(intent)
+        try {
+            context.startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            // Some television boxes leave this page out and keep the switch in their security settings.
+            context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
     }
 
     fun installDownloadedUpdate(path: String): Result<Unit> = runCatching {
