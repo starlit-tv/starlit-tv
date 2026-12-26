@@ -2,6 +2,7 @@ package com.nuvio.app.features.details
 
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.concurrent.appBackgroundScope
+import com.nuvio.app.core.concurrent.firstAnswer
 import com.nuvio.app.features.addons.AddonManifest
 import com.nuvio.app.features.airing.NATIVE_AIRING_PREFIX
 import com.nuvio.app.features.airing.fetchBuiltInAiringDetails
@@ -9,6 +10,7 @@ import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.addons.buildAddonResourceUrl
 import com.nuvio.app.features.addons.enabledAddons
 import com.nuvio.app.features.addons.fetchAddonResponseText
+import com.nuvio.app.features.addons.httpGetStoredText
 import com.nuvio.app.core.poster.withCustomPosterUrls
 import com.nuvio.app.features.home.HomeCatalogSettingsRepository
 import com.nuvio.app.features.home.filterReleasedItems
@@ -27,6 +29,8 @@ import com.nuvio.app.features.trakt.MoreLikeThisSourcePreference
 import com.nuvio.app.features.tracking.TrackingSettingsRepository
 import com.nuvio.app.features.trakt.shouldUseTraktMoreLikeThis
 import com.nuvio.app.features.watchprogress.CurrentDateProvider
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,6 +40,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.seconds
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.getString
 
@@ -46,19 +51,40 @@ object MetaDetailsRepository {
         val metaScreenSettingsFingerprint: String? = null,
     )
 
+    /** Titles that were opened, or that the viewer was about to open. Used from several threads. */
+    private class RecentMeta {
+        private val lock = SynchronizedObject()
+        private val entries = LinkedHashMap<String, CachedMetaEntry>()
+
+        operator fun get(key: String): CachedMetaEntry? = synchronized(lock) {
+            entries.remove(key)?.also { entries[key] = it }
+        }
+
+        operator fun set(key: String, entry: CachedMetaEntry): Unit = synchronized(lock) {
+            entries.remove(key)
+            entries[key] = entry
+            while (entries.size > CACHED_META_LIMIT) entries.remove(entries.keys.first())
+        }
+
+        fun remove(key: String): Unit = synchronized(lock) { entries.remove(key) }
+
+        fun removeAll(matching: (String) -> Boolean): Unit = synchronized(lock) {
+            entries.keys.filter(matching).forEach(entries::remove)
+        }
+    }
+
     private val log = Logger.withTag("MetaDetailsRepo")
     private val scope = appBackgroundScope(Dispatchers.Main)
     private val _uiState = MutableStateFlow(MetaDetailsUiState())
     val uiState: StateFlow<MetaDetailsUiState> = _uiState.asStateFlow()
     private var activeRequestKey: String? = null
-    private val cachedMetaByRequestKey = mutableMapOf<String, CachedMetaEntry>()
+    private val cachedMetaByRequestKey = RecentMeta()
     private var nativeAiringGeneration = 0L
 
     /** Discard metadata obtained under a previous Airing Now content policy. */
     fun invalidateNativeAiring() {
         nativeAiringGeneration += 1
-        cachedMetaByRequestKey.keys.filter { it.substringAfter(':').startsWith(NATIVE_AIRING_PREFIX) }
-            .forEach { cachedMetaByRequestKey.remove(it) }
+        cachedMetaByRequestKey.removeAll { it.substringAfter(':').startsWith(NATIVE_AIRING_PREFIX) }
         if (activeRequestKey?.substringAfter(':')?.startsWith(NATIVE_AIRING_PREFIX) == true ||
             _uiState.value.meta?.id?.startsWith(NATIVE_AIRING_PREFIX) == true) {
             activeRequestKey = null
@@ -128,8 +154,7 @@ object MetaDetailsRepository {
                         settingsFingerprint = metaScreenSettingsFingerprint,
                     )
                 }
-                _uiState.value = MetaDetailsUiState(meta = enrichedMeta.withUnreleasedFilter())
-                activeRequestKey = requestKey
+                publishIfActive(requestKey, MetaDetailsUiState(meta = enrichedMeta.withUnreleasedFilter()))
             }
             return
         }
@@ -182,28 +207,29 @@ object MetaDetailsRepository {
                 }
 
                 log.w { "No addon provides meta for type=$type id=$id" }
-                _uiState.value = MetaDetailsUiState(
-                    errorMessage = getString(Res.string.details_no_addon_meta),
-                )
-                activeRequestKey = null
+                val errorMessage = getString(Res.string.details_no_addon_meta)
+                publishIfActive(requestKey, MetaDetailsUiState(errorMessage = errorMessage))
+                if (activeRequestKey == requestKey) activeRequestKey = null
                 return@launch
             }
 
-            for (manifest in manifests) {
-                val result = withContext(Dispatchers.Default) {
-                    tryFetchMeta(manifest, type, metaLookupId, includeMdbList = false)
+            val storedMeta = withContext(Dispatchers.Default) { findStoredMeta(manifests, type, metaLookupId) }
+            storedMeta?.let { showWhileLoading(requestKey, it) }
+            val result = withContext(Dispatchers.Default) {
+                fetchMetaInOrder(manifests, type, metaLookupId) { parsed ->
+                    if (storedMeta == null) showWhileLoading(requestKey, parsed)
                 }
-                if (result != null) {
-                    publishLoadedMeta(
-                        requestKey = requestKey,
-                        meta = result,
-                        fallbackItemId = metaLookupId,
-                        fallbackItemType = type,
-                        mdbListSettings = mdbListSettings,
-                        metaScreenSettingsFingerprint = metaScreenSettingsFingerprint,
-                    )
-                    return@launch
-                }
+            }
+            if (result != null) {
+                publishLoadedMeta(
+                    requestKey = requestKey,
+                    meta = result,
+                    fallbackItemId = metaLookupId,
+                    fallbackItemType = type,
+                    mdbListSettings = mdbListSettings,
+                    metaScreenSettingsFingerprint = metaScreenSettingsFingerprint,
+                )
+                return@launch
             }
 
             val tmdbMeta = tryFetchTmdbFallbackMeta(type = type, id = id)
@@ -234,10 +260,36 @@ object MetaDetailsRepository {
                 return@launch
             }
 
-            _uiState.value = MetaDetailsUiState(
-                errorMessage = getString(Res.string.details_load_failed_all_addons),
-            )
-            activeRequestKey = null
+            // What is known from last time is more use to the viewer than an error.
+            if (storedMeta != null) {
+                publishIfActive(requestKey, MetaDetailsUiState(meta = storedMeta.withUnreleasedFilter()))
+                return@launch
+            }
+            val errorMessage = getString(Res.string.details_load_failed_all_addons)
+            publishIfActive(requestKey, MetaDetailsUiState(errorMessage = errorMessage))
+            if (activeRequestKey == requestKey) activeRequestKey = null
+        }
+    }
+
+    /** The viewer may already have opened another title by the time an answer arrives. */
+    private fun publishIfActive(requestKey: String, state: MetaDetailsUiState) {
+        if (activeRequestKey == requestKey) _uiState.value = state
+    }
+
+    private suspend fun showWhileLoading(requestKey: String, meta: MetaDetails) = withContext(Dispatchers.Main) {
+        publishIfActive(requestKey, MetaDetailsUiState(isLoading = true, meta = meta.withUnreleasedFilter()))
+    }
+
+    /** Gets a title's details while the viewer is still looking at its poster, so that its page opens at once. */
+    suspend fun prefetch(type: String, id: String): MetaDetails? {
+        if (id.startsWith(NATIVE_AIRING_PREFIX)) return null
+        return try {
+            withContext(Dispatchers.Default) { fetch(type, id) }?.withUnreleasedFilter()
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (error: Exception) {
+            log.w(error) { "Could not get details ahead of time — type=$type id=$id" }
+            null
         }
     }
 
@@ -257,7 +309,7 @@ object MetaDetailsRepository {
     fun clear() {
         activeRequestKey = null
         nativeAiringGeneration += 1
-        cachedMetaByRequestKey.clear()
+        cachedMetaByRequestKey.removeAll { true }
         _uiState.value = MetaDetailsUiState()
     }
 
@@ -276,16 +328,11 @@ object MetaDetailsRepository {
         val metaLookupId = resolveMetaLookupId(itemId = id, itemType = type)
         val manifests = findReadyMetaManifests(type = type, id = metaLookupId)
 
-        for (manifest in manifests) {
-            val result = withTimeoutOrNull(FETCH_TIMEOUT_MS) {
-                tryFetchMeta(manifest, type, metaLookupId, includeMdbList = false)
+        fetchMetaInOrder(manifests, type, metaLookupId, timeoutMs = FETCH_TIMEOUT_MS)?.let { result ->
+            if (cacheResult) {
+                cachedMetaByRequestKey[requestKey] = CachedMetaEntry(baseMeta = result)
             }
-            if (result != null) {
-                if (cacheResult) {
-                    cachedMetaByRequestKey[requestKey] = CachedMetaEntry(baseMeta = result)
-                }
-                return result
-            }
+            return result
         }
 
         tryFetchTmdbFallbackMeta(type = type, id = id)?.let { result ->
@@ -300,16 +347,41 @@ object MetaDetailsRepository {
         }
     }
 
+    private const val CACHED_META_LIMIT = 64
     private const val FETCH_TIMEOUT_MS = 5_000L
+    private val META_PROVIDER_PATIENCE = 4.seconds
     private const val METADATA_PROVIDER_READY_TIMEOUT_MS = 10_000L
     private const val TMDB_ENRICH_TIMEOUT_MS = 5_000L
     private const val MDBLIST_ENRICH_TIMEOUT_MS = 5_000L
+
+    /** The viewer's first choice of add-on wins unless it fails or takes far longer than the next one. */
+    private suspend fun fetchMetaInOrder(
+        manifests: List<AddonManifest>,
+        type: String,
+        id: String,
+        timeoutMs: Long? = null,
+        onParsed: suspend (MetaDetails) -> Unit = {},
+    ): MetaDetails? = firstAnswer(manifests, META_PROVIDER_PATIENCE) { manifest ->
+        if (timeoutMs == null) {
+            tryFetchMeta(manifest, type, id, includeMdbList = false, onParsed = onParsed)
+        } else {
+            withTimeoutOrNull(timeoutMs) { tryFetchMeta(manifest, type, id, includeMdbList = false, onParsed = onParsed) }
+        }
+    }
+
+    private suspend fun findStoredMeta(manifests: List<AddonManifest>, type: String, id: String): MetaDetails? {
+        // Only the first choice: another add-on's text would be swapped out again a moment later.
+        val manifest = manifests.firstOrNull() ?: return null
+        val url = buildAddonResourceUrl(manifestUrl = manifest.transportUrl, resource = "meta", type = type, id = id)
+        return httpGetStoredText(url)?.let { payload -> runCatching { MetaDetailsParser.parse(payload) }.getOrNull() }
+    }
 
     private suspend fun tryFetchMeta(
         manifest: AddonManifest,
         type: String,
         id: String,
         includeMdbList: Boolean,
+        onParsed: suspend (MetaDetails) -> Unit = {},
     ): MetaDetails? {
         val url = buildAddonResourceUrl(
             manifestUrl = manifest.transportUrl,
@@ -324,6 +396,7 @@ object MetaDetailsRepository {
             val payload = fetchAddonResponseText(url)
             log.d { "Raw payload length=${payload.length}, first 500 chars: ${payload.take(500)}" }
             val result = MetaDetailsParser.parse(payload)
+            onParsed(result)
             val tmdbEnriched = withTimeoutOrNull(TMDB_ENRICH_TIMEOUT_MS) {
                 TmdbMetadataService.enrichMeta(
                     meta = result,
@@ -446,15 +519,11 @@ object MetaDetailsRepository {
         cachedMetaByRequestKey[requestKey] = cachedEntry
 
         if (!shouldEnrichForMetaScreen(meta, fallbackItemId, mdbListSettings)) {
-            _uiState.value = MetaDetailsUiState(meta = meta.withUnreleasedFilter())
-            activeRequestKey = requestKey
+            publishIfActive(requestKey, MetaDetailsUiState(meta = meta.withUnreleasedFilter()))
             return
         }
 
-        _uiState.value = MetaDetailsUiState(
-            isLoading = true,
-            meta = meta,
-        )
+        publishIfActive(requestKey, MetaDetailsUiState(isLoading = true, meta = meta))
         val enrichedMeta = withContext(Dispatchers.Default) {
             enrichForMetaScreen(
                 requestKey = requestKey,
@@ -469,8 +538,7 @@ object MetaDetailsRepository {
             metaScreenMeta = enrichedMeta,
             metaScreenSettingsFingerprint = metaScreenSettingsFingerprint,
         )
-        _uiState.value = MetaDetailsUiState(meta = enrichedMeta.withUnreleasedFilter())
-        activeRequestKey = requestKey
+        publishIfActive(requestKey, MetaDetailsUiState(meta = enrichedMeta.withUnreleasedFilter()))
     }
 
     private suspend fun enrichForMetaScreen(

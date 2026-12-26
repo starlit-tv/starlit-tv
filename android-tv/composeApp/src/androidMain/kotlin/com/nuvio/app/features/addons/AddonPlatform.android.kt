@@ -18,6 +18,7 @@ import nuvio.composeapp.generated.resources.network_empty_response_body
 import nuvio.composeapp.generated.resources.network_request_failed_http
 import org.jetbrains.compose.resources.getString
 import okhttp3.Cache
+import okhttp3.CacheControl
 import okhttp3.ResponseBody
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -107,6 +108,9 @@ internal object AddonHttpClientProvider {
     private const val cacheSizeBytes = 50L * 1024L * 1024L
     private var client = buildAddonHttpClient()
 
+    /** Shares the cache, but a reply that is not in it is no network failure worth reporting. */
+    private var storedRepliesClient = client.withoutInterceptors()
+
     fun initialize(context: Context) {
         if (client.cache != null) return
         client = buildAddonHttpClient(
@@ -115,15 +119,22 @@ internal object AddonHttpClientProvider {
                 maxSize = cacheSizeBytes,
             ),
         )
+        storedRepliesClient = client.withoutInterceptors()
     }
 
     fun get(): OkHttpClient = client
+
+    fun forStoredReplies(): OkHttpClient = storedRepliesClient
+
+    private fun OkHttpClient.withoutInterceptors(): OkHttpClient =
+        newBuilder().apply { interceptors().clear() }.build()
 }
 
 private fun buildAddonHttpClient(cache: Cache? = null): OkHttpClient =
     OkHttpClient.Builder()
         .dns(IPv4FirstDns())
-        .connectTimeout(60, TimeUnit.SECONDS)
+        // A server that does not even pick up within this time holds back everything waiting for it.
+        .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .writeTimeout(60, TimeUnit.SECONDS)
         .followRedirects(true)
@@ -250,6 +261,23 @@ actual suspend fun httpGetText(url: String, timeoutMillis: Long?): String =
         headers = mapOf("Accept" to "application/json"),
         timeoutMillis = timeoutMillis,
     )
+
+actual suspend fun httpGetStoredText(url: String): String? = withContext(Dispatchers.IO) {
+    try {
+        val request = Request.Builder().url(url)
+            .header("Accept", "application/json")
+            .cacheControl(CacheControl.FORCE_CACHE)
+            .build()
+        AddonHttpClientProvider.forStoredReplies().newCall(request).execute().use { response ->
+            if (response.isSuccessful) readResponseBody(response.body).takeIf(String::isNotBlank) else null
+        }
+    } catch (_: IOException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        // Not a web address; the request that follows reports it.
+        null
+    }
+}
 
 actual suspend fun httpPostJson(url: String, body: String): String =
     executeTextRequest(

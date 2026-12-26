@@ -7,6 +7,7 @@ import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.addons.buildAddonResourceUrl
 import com.nuvio.app.features.addons.enabledAddons
 import com.nuvio.app.features.addons.fetchAddonResponseText
+import com.nuvio.app.features.addons.prefetchAddonResponse
 import com.nuvio.app.features.debrid.DirectDebridStreamPreparer
 import com.nuvio.app.features.debrid.DebridSettingsRepository
 import com.nuvio.app.features.debrid.DebridStreamPresentation
@@ -69,6 +70,24 @@ object StreamsRepository {
             manualSelection = manualSelection,
             forceRefresh = true,
         )
+    }
+
+    /** Asks the add-ons for sources while the viewer is still on the details page. */
+    fun prefetch(type: String, videoId: String) {
+        if (MetaDetailsRepository.findEmbeddedStreams(videoId).isNotEmpty()) return
+        AddonRepository.uiState.value.addons.enabledAddons()
+            .mapNotNull { it.manifest }
+            .filter { manifest -> manifest.supportsStream(type, videoId) }
+            .forEach { manifest ->
+                prefetchAddonResponse(
+                    buildAddonResourceUrl(
+                        manifestUrl = manifest.transportUrl,
+                        resource = "stream",
+                        type = type,
+                        id = videoId,
+                    ),
+                )
+            }
     }
 
     private fun load(type: String, videoId: String, parentMetaId: String?, season: Int?, episode: Int?, manualSelection: Boolean, forceRefresh: Boolean) {

@@ -18,6 +18,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -34,6 +35,9 @@ import kotlinx.coroutines.withContext
 private const val TAG = "P2pStreamingEngine"
 private const val DIAGNOSTIC_TAG = "NuvioP2PDiag"
 private const val DIAGNOSTIC_SAMPLE_INTERVAL_MS = 1_000L
+
+/** The player opens a moment after the source list closes. */
+private const val WARM_TORRENT_LINGER_MS = 10_000L
 
 // Enable with `adb shell setprop log.tag.NuvioP2PDiag DEBUG` when investigating
 // a slow swarm. The detailed native counters are expensive to format each tick.
@@ -147,6 +151,9 @@ actual object P2pStreamingEngine {
     private val requestedTorrentTrackers = mutableMapOf<String, List<String>>()
     private val appliedTorrentTrackers = mutableMapOf<String, Set<String>>()
     private var diagnosticRequestSequence = 0L
+    /** Joined for a viewer who has not chosen it yet. Only used while [startMutex] is held. */
+    private var warmTorrentId: String? = null
+    private val warmUpJob = AtomicReference<Job?>(null)
 
     fun initialize(context: Context) {
         appContext = context.applicationContext
@@ -170,6 +177,84 @@ actual object P2pStreamingEngine {
             }
         }
     }
+
+    actual fun warmUp(request: P2pStreamRequest) {
+        P2pSettingsRepository.ensureLoaded()
+        if (!P2pSettingsRepository.isVisible || !P2pSettingsRepository.uiState.value.p2pEnabled) return
+        replaceWarmUp {
+            val hash = canonicalP2pInfoHash(request.infoHash)
+            val trackerUrls = orderedP2pTrackers(request.trackers, DEFAULT_TRACKERS)
+            val activeEngine = startMutex.withLock {
+                // Whatever plays, or is about to, keeps the connection to itself.
+                if (_state.value is P2pStreamingState.Streaming) return@replaceWarmUp
+                ensureEngine().also { ready ->
+                    if (hash != warmTorrentId) leaveWarmTorrent(ready)
+                    if (!isKnownTorrent(hash)) warmTorrentId = hash
+                }
+            }
+            // A torrent without peers never answers. Waiting for it without the lock lets the viewer choose
+            // another source meanwhile, and choosing this one goes on from whatever has been found.
+            if (!isKnownTorrent(hash)) joinTorrent(activeEngine, hash, trackerUrls)
+            val stream = activeEngine.prepareStream(hash, request.fileIdx, request.filename)
+            try {
+                fetchOpening(stream)
+            } finally {
+                withContext(NonCancellable) { stopPreparedStream(activeEngine, stream.id) }
+            }
+        }
+    }
+
+    actual fun coolDown() = replaceWarmUp {
+        delay(WARM_TORRENT_LINGER_MS)
+        startMutex.withLock { engine?.let { leaveWarmTorrent(it) } }
+    }
+
+    private fun isKnownTorrent(hash: String): Boolean = synchronized(lifecycleLock) { hash in knownTorrentIds }
+
+    private fun replaceWarmUp(work: suspend () -> Unit) {
+        val next = scope.launch(start = CoroutineStart.LAZY) {
+            try {
+                work()
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Exception) {
+                // Playback asks for the torrent itself and reports what goes wrong.
+                Log.w(TAG, "Could not get a torrent ready ahead of playback", error)
+            }
+        }
+        warmUpJob.getAndSet(next)?.cancel()
+        next.start()
+    }
+
+    private suspend fun leaveWarmTorrent(activeEngine: NuvioEngine) {
+        val torrentId = warmTorrentId ?: return
+        warmTorrentId = null
+        try {
+            leaveTorrent(activeEngine, torrentId)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (error: Exception) {
+            // Interrupted before the engine knew it. Whatever plays next must not fail over this.
+            Log.d(TAG, "The warm torrent was gone already", error)
+        }
+    }
+
+    private suspend fun leaveTorrent(activeEngine: NuvioEngine, torrentId: String) {
+        // Joining a torrent twice is harmless, playing one that is gone is not: forget it first.
+        synchronized(lifecycleLock) {
+            knownTorrentIds.remove(torrentId)
+            appliedTorrentTrackers.remove(torrentId)
+        }
+        activeEngine.removeTorrent(torrentId)
+    }
+
+    private suspend fun joinTorrent(activeEngine: NuvioEngine, hash: String, trackerUrls: List<String>): String =
+        activeEngine.addMagnet(buildP2pMagnetUri(hash, trackerUrls)).also { added ->
+            synchronized(lifecycleLock) {
+                knownTorrentIds += added
+                appliedTorrentTrackers[hash] = trackerUrls.toSet()
+            }
+        }
 
     actual suspend fun startStream(request: P2pStreamRequest): String = startRequests.run {
         withContext(Dispatchers.IO) {
@@ -215,6 +300,8 @@ actual object P2pStreamingEngine {
     }
 
     private suspend fun startStreamLocked(request: P2pStreamRequest): String {
+        // The engine keeps the peers and pieces a warm-up has found, also when it is interrupted.
+        warmUpJob.getAndSet(null)?.cancelAndJoin()
         val requestSequence = nextDiagnosticRequestSequence()
         val startedAtMs = SystemClock.elapsedRealtime()
         val phase = AtomicReference("stop_previous")
@@ -270,21 +357,10 @@ actual object P2pStreamingEngine {
             val torrentId = if (reusedTorrent && !refresh) {
                 canonicalHash
             } else {
-                val magnetUri = buildP2pMagnetUri(canonicalHash, trackerUrls)
-                if (refresh) {
-                    resolvedEngine.removeTorrent(canonicalHash)
-                    synchronized(lifecycleLock) {
-                        knownTorrentIds.remove(canonicalHash)
-                        appliedTorrentTrackers.remove(canonicalHash)
-                    }
-                }
-                resolvedEngine.addMagnet(magnetUri).also { added ->
-                    synchronized(lifecycleLock) {
-                        knownTorrentIds += added
-                        appliedTorrentTrackers[canonicalHash] = trackerUrls.toSet()
-                    }
-                }
+                if (refresh) leaveTorrent(resolvedEngine, canonicalHash)
+                joinTorrent(resolvedEngine, canonicalHash, trackerUrls)
             }
+            if (warmTorrentId == canonicalHash) warmTorrentId = null else leaveWarmTorrent(resolvedEngine)
             ensureCurrentGeneration(generation)
             diagnosticLog {
                 "start request=$requestSequence phase=${phase.get()} complete elapsedMs=${elapsedSince(startedAtMs)} " +
@@ -583,6 +659,7 @@ actual object P2pStreamingEngine {
             engineEventsJob = null
             engine = null
             engineConfigurationKey = null
+            warmTorrentId = null
             synchronized(lifecycleLock) {
                 knownTorrentIds.clear()
                 requestedTorrentTrackers.clear()

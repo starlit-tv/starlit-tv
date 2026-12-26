@@ -248,6 +248,15 @@ expect object P2pStreamingEngine {
      * is chosen. Does nothing until P2P is enabled, and never joins a torrent by itself.
      */
     fun prepare()
+
+    /**
+     * Joins the torrent the viewer is about to choose and fetches the few megabytes a player starts with,
+     * so that playback does not begin with that wait. At most one torrent is kept this way.
+     */
+    fun warmUp(request: P2pStreamRequest)
+
+    /** Leaves a torrent from [warmUp] again, unless it is being played by then. */
+    fun coolDown()
     suspend fun startStream(request: P2pStreamRequest): String
     suspend fun clearCache(): P2pCacheClearResult
     fun stopStream()

@@ -1,17 +1,13 @@
 package com.nuvio.app.features.catalog
 
-import com.nuvio.app.core.concurrent.appBackgroundScope
 import com.nuvio.app.features.addons.AddonCatalog
 import com.nuvio.app.features.addons.buildAddonResourceUrl
 import com.nuvio.app.features.addons.fetchAddonResponseText
+import com.nuvio.app.features.addons.httpGetStoredText
 import com.nuvio.app.features.home.HomeCatalogParser
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.stableKey
 import com.nuvio.app.features.profiles.KidsContentPolicy
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 const val CATALOG_PAGE_SIZE = 100
 private const val DUPLICATE_CATALOG_PAGE_ADVANCE_LIMIT = 3
@@ -26,45 +22,6 @@ data class CatalogPaginationState(
     val nextSkip: Int?,
     val consecutiveDuplicatePages: Int = 0,
 )
-
-private val inflightMutex = Mutex()
-private val inflightRequestScope = appBackgroundScope()
-private val inflightRequests = mutableMapOf<CatalogFetchKey, CompletableDeferred<String>>()
-
-private suspend fun deduplicatedHttpGetText(
-    url: String,
-    forceRefresh: Boolean,
-): String {
-    val requestKey = CatalogFetchKey(
-        url = url,
-        forceRefresh = forceRefresh,
-    )
-    val deferred = inflightMutex.withLock {
-        inflightRequests[requestKey] ?: CompletableDeferred<String>().also { created ->
-            inflightRequests[requestKey] = created
-            inflightRequestScope.launch {
-                try {
-                    created.complete(
-                        fetchAddonResponseText(
-                            url = url,
-                            forceRefresh = forceRefresh,
-                        ),
-                    )
-                } catch (error: Throwable) {
-                    created.completeExceptionally(error)
-                } finally {
-                    inflightMutex.withLock {
-                        if (inflightRequests[requestKey] === created) {
-                            inflightRequests.remove(requestKey)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    return deferred.await()
-}
 
 suspend fun fetchCatalogPage(
     manifestUrl: String,
@@ -84,10 +41,34 @@ suspend fun fetchCatalogPage(
         search = search,
         skip = skip,
     )
-    val payload = deduplicatedHttpGetText(
-        url = url,
-        forceRefresh = forceRefresh,
+    return parseCatalogPage(
+        payload = fetchAddonResponseText(url = url, forceRefresh = forceRefresh),
+        skip = skip,
+        maxItems = maxItems,
     )
+}
+
+/** The first page as it was last time, or null if it was not kept. Never uses the network. */
+internal suspend fun storedCatalogPage(
+    manifestUrl: String,
+    type: String,
+    catalogId: String,
+    maxItems: Int? = null,
+): CatalogPage? {
+    val payload = httpGetStoredText(
+        buildCatalogUrl(
+            manifestUrl = manifestUrl,
+            type = type,
+            catalogId = catalogId,
+            genre = null,
+            search = null,
+            skip = null,
+        ),
+    ) ?: return null
+    return runCatching { parseCatalogPage(payload, skip = null, maxItems = maxItems) }.getOrNull()
+}
+
+private fun parseCatalogPage(payload: String, skip: Int?, maxItems: Int?): CatalogPage {
     val parsed = HomeCatalogParser.parseCatalogResponse(
         payload = payload,
         maxItems = maxItems,
@@ -103,11 +84,6 @@ suspend fun fetchCatalogPage(
         nextSkip = nextSkip,
     )
 }
-
-private data class CatalogFetchKey(
-    val url: String,
-    val forceRefresh: Boolean,
-)
 
 fun AddonCatalog.supportsPagination(): Boolean =
     extra.any { property -> property.name.equals("skip", ignoreCase = true) }

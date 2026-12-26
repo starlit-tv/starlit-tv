@@ -20,6 +20,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -107,6 +109,7 @@ object AddonRepository {
             },
         )
 
+        showStoredManifests()
         storedUrls.forEach { manifestUrl ->
             val existing = existingByUrl[manifestUrl]
             val addon = _uiState.value.addons.firstOrNull { it.manifestUrl == manifestUrl }
@@ -182,6 +185,7 @@ object AddonRepository {
                 },
             )
             persist()
+            showStoredManifests()
             urls.forEach { url ->
                 val existing = existingByUrl[url]
                 val addon = _uiState.value.addons.firstOrNull { it.manifestUrl == url }
@@ -469,6 +473,29 @@ object AddonRepository {
         }
         jobToStart?.start()
     }
+
+    /** Add-ons rarely change, so browsing starts with what they offered last time while they are asked again. */
+    private fun showStoredManifests() {
+        val waiting = _uiState.value.addons.filter { it.enabled && it.manifest == null }.map(ManagedAddon::manifestUrl)
+        if (waiting.isEmpty()) return
+        scope.launch {
+            val stored = waiting.map { manifestUrl ->
+                async { httpGetStoredText(manifestUrl)?.let { payload -> parseStoredManifest(manifestUrl, payload) } }
+            }.awaitAll().filterNotNull().associateBy(AddonManifest::transportUrl)
+            if (stored.isEmpty()) return@launch
+            // Together, because every change here makes the home screen plan its rows again.
+            _uiState.update { current ->
+                current.copy(
+                    addons = current.addons.map { addon ->
+                        if (addon.manifest == null) addon.copy(manifest = stored[addon.manifestUrl]) else addon
+                    },
+                )
+            }
+        }
+    }
+
+    private fun parseStoredManifest(manifestUrl: String, payload: String): AddonManifest? =
+        runCatching { AddonManifestParser.parse(manifestUrl = manifestUrl, payload = payload) }.getOrNull()
 
     private fun pushToServer() {
         if (isUsingPrimaryAddonsFromSecondaryProfile()) return

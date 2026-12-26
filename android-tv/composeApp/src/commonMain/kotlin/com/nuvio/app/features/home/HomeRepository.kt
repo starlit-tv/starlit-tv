@@ -4,8 +4,10 @@ import com.nuvio.app.core.concurrent.appBackgroundScope
 import com.nuvio.app.features.addons.ManagedAddon
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.addons.enabledAddons
+import com.nuvio.app.features.catalog.CatalogPage
 import com.nuvio.app.features.catalog.CatalogTarget
 import com.nuvio.app.features.catalog.fetchCatalogPage
+import com.nuvio.app.features.catalog.storedCatalogPage
 import com.nuvio.app.core.poster.CustomPosterUrlRepository
 import com.nuvio.app.core.poster.withCustomPosterUrls
 import com.nuvio.app.features.collection.Collection
@@ -25,6 +27,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -110,6 +113,17 @@ object HomeRepository {
             val loadedSections = LinkedHashMap(seedSections)
             val desktopTails = mutableMapOf<String, DesktopShelfTail>()
             var firstErrorMessage: String? = null
+            if (!force) {
+                val storedRows = loadStoredRows(requests.filter { it.cacheKey !in loadedSections })
+                synchronized(shelfLock) {
+                    if (shelfGeneration !== generation) return@launch
+                    if (storedRows.isNotEmpty()) {
+                        loadedSections += storedRows
+                        cachedSections = loadedSections.toMap()
+                        publishCurrentState(isLoading = true, requestKey = requestKey)
+                    }
+                }
+            }
             fetchHomeRowsIndependently(
                 requests = prioritizedRequests,
                 maxConcurrent = HOME_CATALOG_FETCH_BATCH_SIZE,
@@ -255,16 +269,36 @@ object HomeRepository {
         val nextSkip: Int,
     )
 
-    private suspend fun HomeCatalogDefinition.toRow(forceRefresh: Boolean): LoadedRow {
-        CustomPosterUrlRepository.ensureLoaded()
-        val pattern = CustomPosterUrlRepository.patternForScreen(com.nuvio.app.core.poster.CustomPosterScreen.HOME)
-        val page = fetchCatalogPage(
+    /** Rows as they were last time, so that the home screen has something to show while they are fetched. */
+    private suspend fun loadStoredRows(
+        definitions: List<HomeCatalogDefinition>,
+    ): Map<String, HomeCatalogSection> = coroutineScope {
+        definitions.map { definition ->
+            async {
+                val page = storedCatalogPage(
+                    manifestUrl = definition.manifestUrl,
+                    type = definition.type,
+                    catalogId = definition.catalogId,
+                    maxItems = HOME_ROW_FETCH_LIMIT,
+                )
+                page?.let { definition.cacheKey to definition.toRow(it).section }
+            }
+        }.awaitAll().filterNotNull().toMap()
+    }
+
+    private suspend fun HomeCatalogDefinition.toRow(forceRefresh: Boolean): LoadedRow = toRow(
+        fetchCatalogPage(
             manifestUrl = manifestUrl,
             type = type,
             catalogId = catalogId,
-            maxItems = if (isDesktop) DESKTOP_HOME_SHELF_ITEM_LIMIT else HOME_CATALOG_PREVIEW_FETCH_LIMIT,
+            maxItems = HOME_ROW_FETCH_LIMIT,
             forceRefresh = forceRefresh,
-        )
+        ),
+    )
+
+    private fun HomeCatalogDefinition.toRow(page: CatalogPage): LoadedRow {
+        CustomPosterUrlRepository.ensureLoaded()
+        val pattern = CustomPosterUrlRepository.patternForScreen(com.nuvio.app.core.poster.CustomPosterScreen.HOME)
         val items = if (pattern.isNotBlank()) page.items.withCustomPosterUrls(pattern) else page.items
         val section = HomeCatalogSection(
             key = key,
@@ -503,6 +537,7 @@ private const val HOME_COLLECTION_HERO_SOURCE_ITEM_LIMIT = 8
 private const val HOME_CATALOG_FETCH_BATCH_SIZE = 8
 private const val HOME_CATALOG_FETCH_TIMEOUT_MS = 30_000L
 private const val HOME_CATALOG_PREVIEW_FETCH_LIMIT = 18
+private val HOME_ROW_FETCH_LIMIT = if (isDesktop) DESKTOP_HOME_SHELF_ITEM_LIMIT else HOME_CATALOG_PREVIEW_FETCH_LIMIT
 
 internal fun prioritizeDefinitions(
     definitions: List<HomeCatalogDefinition>,
