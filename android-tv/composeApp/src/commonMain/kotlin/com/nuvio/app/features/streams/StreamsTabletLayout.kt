@@ -55,6 +55,7 @@ import com.nuvio.app.core.ui.nuvioDesktopDragScroll
 import com.kmpalette.extensions.painter.rememberPainterDominantColorState
 import com.nuvio.app.core.ui.platformPhysicalTopInset
 import com.nuvio.app.core.ui.shimmer
+import com.nuvio.app.LocalTelevisionUi
 import com.nuvio.app.isIos
 import com.nuvio.app.isDesktop
 import dev.chrisbanes.haze.HazeInputScale
@@ -88,6 +89,32 @@ internal fun TabletStreamsLayout(
     modifier: Modifier = Modifier,
     startFocusModifier: Modifier = Modifier,
 ) {
+    if (LocalTelevisionUi.current) {
+        TelevisionStreamsLayout(
+            title = title,
+            logo = logo,
+            backdrop = background ?: episodeThumbnail ?: poster,
+            seasonNumber = seasonNumber.takeIf { isEpisode },
+            episodeNumber = episodeNumber.takeIf { isEpisode },
+            episodeTitle = episodeTitle,
+            modifier = modifier,
+        ) { panelModifier ->
+            SourcesPanel(
+                uiState = uiState,
+                debridEnabled = debridEnabled,
+                appendInstantServiceToDefaultName = appendInstantServiceToDefaultName,
+                resumePositionMs = resumePositionMs,
+                resumeProgressFraction = resumeProgressFraction,
+                onStreamSelected = onStreamSelected,
+                onStreamLongPress = onStreamLongPress,
+                onStreamSecondaryClick = onStreamSecondaryClick,
+                onRefresh = onRefresh,
+                startFocusModifier = startFocusModifier,
+                modifier = panelModifier,
+            )
+        }
+        return
+    }
     if (!isDesktop) {
         LegacyTabletStreamsLayout(
             isEpisode = isEpisode,
@@ -333,10 +360,6 @@ private fun LegacyTabletStreamsLayout(
     startFocusModifier: Modifier,
     modifier: Modifier = Modifier,
 ) {
-    var sourceFilters by remember(uiState.requestToken) { mutableStateOf(SourceResultsFilters()) }
-    val filterAvailability = remember(uiState.filteredGroups) {
-        sourceFilterAvailability(uiState.allStreams.map { it.sourceFilterMetadata() })
-    }
     val hazeState = rememberHazeState()
     val tabletBackdrop = remember(background, poster) {
         background ?: poster
@@ -447,53 +470,88 @@ private fun LegacyTabletStreamsLayout(
                         }
                         .background(Color.Black.copy(alpha = 0.36f)),
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(16.dp),
-                    ) {
-                        if ((resumePositionMs != null && resumePositionMs > 0L) || (resumeProgressFraction != null && resumeProgressFraction > 0f)) {
-                            ResumeBanner(
-                                positionMs = resumePositionMs,
-                                progressFraction = resumeProgressFraction,
-                                modifier = Modifier.padding(bottom = 8.dp),
-                            )
-                        }
-
-                        ProviderFilterRow(
-                            groups = uiState.groups,
-                            selectedFilter = uiState.selectedFilter,
-                            onFilterSelected = { addonId -> StreamsRepository.selectFilter(addonId) },
-                            onRefresh = onRefresh,
-                        )
-                        SourceResultsFilterControls(
-                            filters = sourceFilters,
-                            availability = filterAvailability,
-                            onFiltersChange = { sourceFilters = it },
-                        )
-
-                        ActiveScrapersStatusBlock(
-                            groups = uiState.groups,
-                            modifier = Modifier.padding(bottom = 4.dp),
-                        )
-
-                        StreamList(
-                            startFocusModifier = startFocusModifier,
-                            uiState = uiState,
-                            debridEnabled = debridEnabled,
-                            appendInstantServiceToDefaultName = appendInstantServiceToDefaultName,
-                            onStreamSelected = onStreamSelected,
-                            onStreamLongPress = onStreamLongPress,
-                            onStreamSecondaryClick = onStreamSecondaryClick,
-                            resumePositionMs = resumePositionMs,
-                            resumeProgressFraction = resumeProgressFraction,
-                            modifier = Modifier.weight(1f),
-                            sourceFilters = sourceFilters,
-                        )
-                    }
+                    SourcesPanel(
+                        uiState = uiState,
+                        debridEnabled = debridEnabled,
+                        appendInstantServiceToDefaultName = appendInstantServiceToDefaultName,
+                        resumePositionMs = resumePositionMs,
+                        resumeProgressFraction = resumeProgressFraction,
+                        onStreamSelected = onStreamSelected,
+                        onStreamLongPress = onStreamLongPress,
+                        onStreamSecondaryClick = onStreamSecondaryClick,
+                        onRefresh = onRefresh,
+                        startFocusModifier = startFocusModifier,
+                        modifier = Modifier.fillMaxSize().padding(16.dp),
+                    )
                 }
             }
         }
+    }
+}
+
+/** Filters and the sources they leave, for every layout that shows them beside the artwork. */
+@Composable
+internal fun SourcesPanel(
+    uiState: StreamsUiState,
+    debridEnabled: Boolean,
+    appendInstantServiceToDefaultName: Boolean,
+    resumePositionMs: Long?,
+    resumeProgressFraction: Float?,
+    onStreamSelected: (stream: StreamItem, resumePositionMs: Long?, resumeProgressFraction: Float?) -> Unit,
+    onStreamLongPress: (StreamItem) -> Unit,
+    onStreamSecondaryClick: (StreamItem, Offset) -> Unit,
+    onRefresh: () -> Unit,
+    startFocusModifier: Modifier,
+    modifier: Modifier = Modifier,
+) {
+    var sourceFilters by remember(uiState.requestToken) { mutableStateOf(SourceResultsFilters()) }
+    val filterAvailability = remember(uiState.filteredGroups) {
+        sourceFilterAvailability(uiState.allStreams.map { it.sourceFilterMetadata() })
+    }
+    val television = LocalTelevisionUi.current
+    // Typing with a remote is a last resort, so the field takes no space until it is asked for.
+    var searching by remember(uiState.requestToken) { mutableStateOf(false) }
+    Column(modifier = modifier) {
+        if ((resumePositionMs != null && resumePositionMs > 0L) || (resumeProgressFraction != null && resumeProgressFraction > 0f)) {
+            ResumeBanner(
+                positionMs = resumePositionMs,
+                progressFraction = resumeProgressFraction,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+        }
+
+        ProviderFilterRow(
+            groups = uiState.groups,
+            selectedFilter = uiState.selectedFilter,
+            onFilterSelected = { addonId -> StreamsRepository.selectFilter(addonId) },
+            onRefresh = onRefresh,
+            onSearch = { searching = !searching }.takeIf { television },
+        )
+        SourceResultsFilterControls(
+            filters = sourceFilters,
+            availability = filterAvailability,
+            onFiltersChange = { sourceFilters = it },
+            showSearch = !television || searching || sourceFilters.search.isNotEmpty(),
+        )
+
+        ActiveScrapersStatusBlock(
+            groups = uiState.groups,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
+
+        StreamList(
+            startFocusModifier = startFocusModifier,
+            uiState = uiState,
+            debridEnabled = debridEnabled,
+            appendInstantServiceToDefaultName = appendInstantServiceToDefaultName,
+            onStreamSelected = onStreamSelected,
+            onStreamLongPress = onStreamLongPress,
+            onStreamSecondaryClick = onStreamSecondaryClick,
+            resumePositionMs = resumePositionMs,
+            resumeProgressFraction = resumeProgressFraction,
+            modifier = Modifier.weight(1f),
+            sourceFilters = sourceFilters,
+        )
     }
 }
 

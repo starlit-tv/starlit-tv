@@ -56,6 +56,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -99,6 +100,7 @@ import com.nuvio.app.features.details.MetaScreenSettingsRepository
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.rememberModalBottomSheetState
+import com.nuvio.app.LocalTelevisionUi
 import com.nuvio.app.core.ui.NuvioAsyncImage as AsyncImage
 import com.nuvio.app.core.ui.nuvioSafeBottomPadding
 import com.nuvio.app.core.ui.shimmer
@@ -339,7 +341,8 @@ fun StreamsScreen(
             )
         }
 
-        Row(
+        // A remote has its own Back button.
+        if (!LocalTelevisionUi.current) Row(
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
@@ -884,6 +887,8 @@ internal fun StreamList(
             .filter { it.stream.isSelectableForPlayback(debridEnabled) }
         (playable.firstOrNull { it.lazyKey == lastOpenedKey } ?: playable.firstOrNull())?.lazyKey
     }
+    var focusedStream by remember { mutableStateOf<StreamItem?>(null) }
+    TorrentWarmUp(focused = focusedStream, debridEnabled = debridEnabled)
     val torrentNotSupportedText = stringResource(Res.string.streams_torrent_not_supported)
     val listState = rememberLazyListState()
     val fetchingText = stringResource(Res.string.streams_fetching)
@@ -971,6 +976,7 @@ internal fun StreamList(
                             startFocusKey = startFocusKey,
                             startFocusModifier = startFocusModifier,
                             onOpened = { lastOpenedKey = it },
+                            onStreamFocused = { focusedStream = it },
                         )
                     }
                     if (anyLoading) {
@@ -1056,6 +1062,7 @@ private fun LazyListScope.streamSection(
     startFocusKey: String?,
     startFocusModifier: Modifier,
     onOpened: (lazyKey: String) -> Unit,
+    onStreamFocused: (StreamItem) -> Unit,
 ) {
     val group = section.group
     if (group.streams.isEmpty() && !group.isLoading) return
@@ -1096,7 +1103,8 @@ private fun LazyListScope.streamSection(
                     !(debridEnabled && stream.isAddonDebridCandidate)
             StreamCard(
                 stream = stream,
-                modifier = if (renderItem.lazyKey == startFocusKey) startFocusModifier else Modifier,
+                modifier = (if (renderItem.lazyKey == startFocusKey) startFocusModifier else Modifier)
+                    .onFocusChanged { if (it.isFocused) onStreamFocused(stream) },
                 inlineMetadata = isDesktop,
                 enabled = isSelectable || isUnsupportedTorrentStream,
                 appendInstantServiceToDefaultName = appendInstantServiceToDefaultName,

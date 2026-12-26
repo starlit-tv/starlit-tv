@@ -93,15 +93,15 @@ class TelevisionProfileTest {
         listOf("Search", "Library", "Settings").forEach { tab ->
             tv.press(KeyEvent.KEYCODE_DPAD_DOWN)
             tv.awaitFocusOn(tab)
+            assertTrue(tv.litOutlineAroundFocus() > 0.9f, "$tab is not outlined in the menu")
             tv.press(KeyEvent.KEYCODE_DPAD_CENTER)
             tv.settle(1_000)
             tv.capture("tab-$tab")
-            assertTrue(tv.litOutlineAroundFocus() > 0.9f, "$tab is not outlined")
+            assertTrue(tv.litOutlineAroundFocus() > 0.9f, "The $tab page does not show where the remote is")
+            // A page may have taken the remote. Left always leads back to its entry in the menu.
+            repeat(3) { if (tv.focusedText() != tab) tv.press(KeyEvent.KEYCODE_DPAD_LEFT) }
+            assertEquals(tab, tv.focusedText())
         }
-        tv.press(KeyEvent.KEYCODE_DPAD_RIGHT)
-        tv.settle(500)
-        tv.capture("settings-content")
-        assertTrue(tv.litOutlineAroundFocus() > 0.9f, "The settings page does not show where the remote is")
     }
 
     @Test

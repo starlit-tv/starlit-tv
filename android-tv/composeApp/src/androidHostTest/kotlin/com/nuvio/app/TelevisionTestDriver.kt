@@ -8,6 +8,7 @@ import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ImageDecoder
 import android.os.Looper
 import android.view.KeyEvent
 import android.view.View
@@ -137,6 +138,7 @@ internal class TelevisionTestDriver : AutoCloseable {
         // Clickables refuse focus in touch mode, which is Robolectric's default and never a television's.
         InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
         runFramesFreely()
+        setUpNativeImageCode()
         scenario = ActivityScenario.launch(Intent(context, TestTelevisionActivity::class.java))
     }
 
@@ -208,16 +210,19 @@ internal class TelevisionTestDriver : AutoCloseable {
         }
     }
 
-    fun texts(): List<String> = nodes().flatMap { node ->
-        node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
-    }
+    /** Everything a viewer can read, or have read out: posters and menu icons only carry a description. */
+    fun texts(): List<String> = nodes().flatMap { it.labels() }
+
+    private fun SemanticsNode.labels(): List<String> =
+        config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
+            config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
 
     /** Whatever a viewer would activate by pressing OK. */
     fun focusedNode(): SemanticsNode? =
         nodes().lastOrNull { it.config.getOrNull(SemanticsProperties.Focused) == true }
 
     fun focusedText(): String? =
-        focusedNode()?.config?.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text }
+        focusedNode()?.labels()?.distinct()?.takeIf { it.isNotEmpty() }?.joinToString(" ")
 
     /** Whether a control or label is shown whole, not cut off by the edge of the screen or a list. */
     fun isFullyOnScreen(text: String): Boolean = nodes().any { node ->
@@ -260,6 +265,21 @@ internal class TelevisionTestDriver : AutoCloseable {
             root.draw(Canvas(bitmap))
         }
         return bitmap
+    }
+
+    /**
+     * Robolectric sets its native image code up when it first decodes a file, and aborts the process if two
+     * threads get there at once, as the app's image loader does. One image beforehand settles that.
+     */
+    private fun setUpNativeImageCode() {
+        val file = File.createTempFile("pixel", ".png")
+        try {
+            val pixel = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+            file.outputStream().use { pixel.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            ImageDecoder.decodeBitmap(ImageDecoder.createSource(file))
+        } finally {
+            file.delete()
+        }
     }
 
     fun capture(name: String): Bitmap = screenshot().also { bitmap ->

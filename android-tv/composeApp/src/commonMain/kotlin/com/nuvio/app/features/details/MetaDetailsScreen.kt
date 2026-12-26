@@ -186,6 +186,8 @@ import com.nuvio.app.features.watching.application.WatchingState
 import com.nuvio.app.isDesktop
 import com.kmpalette.rememberDominantColorState
 import com.kmpalette.extensions.painter.rememberPainterDominantColorState
+import com.nuvio.app.core.ui.LocalScreenActive
+import com.nuvio.app.features.streams.StreamsRepository
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.*
@@ -193,6 +195,9 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 private val watchedMarkerDiagnosticLog = Logger.withTag("WatchedMarkerDiag")
+/** Skips the sources of a title whose page is only passed through. */
+private const val SourcePrefetchDelayMs = 400L
+
 private const val DetailScrolledBackgroundDefaultMaxAlpha = 0.86f
 private const val DetailScrolledBackgroundCinematicMaxAlpha = 0.36f
 private const val DetailScrolledBackgroundFadeHeroFraction = 0.75f
@@ -857,6 +862,15 @@ fun MetaDetailsScreen(
                     seasonNumber = seriesAction?.seasonNumber,
                     episodeNumber = seriesAction?.episodeNumber,
                 )
+                if (LocalTelevisionUi.current && isPrimaryPlayEnabled) {
+                    // Play is where the remote starts, so its sources can be on their way before it is pressed.
+                    val screenActive = LocalScreenActive.current
+                    LaunchedEffect(meta.type, primaryVideoId, screenActive) {
+                        if (!screenActive) return@LaunchedEffect
+                        delay(SourcePrefetchDelayMs)
+                        StreamsRepository.prefetch(meta.type, primaryVideoId)
+                    }
+                }
                 val desktopResumeLine = remember(seriesAction, seriesActionVideo, movieProgress, progressByVideoId, meta.id) {
                     val action = seriesAction
                     if (action != null) {
@@ -1168,6 +1182,8 @@ fun MetaDetailsScreen(
                     val desktopPageHorizontalPadding = desktopPageHorizontalPaddingForWidth(screenMaxWidth.value)
                     val contentHorizontalPadding = if (isDesktop) {
                         desktopPageHorizontalPadding
+                    } else if (LocalTelevisionUi.current) {
+                        48.dp
                     } else if (isTablet) {
                         32.dp
                     } else {
@@ -1239,7 +1255,8 @@ fun MetaDetailsScreen(
                         if (useTabletLayout) {
                             TabletDetailBackdrop(
                                 meta = meta,
-                                cinematic = backgroundMode == MetaScreenBackgroundMode.Cinematic,
+                                // Blurring the whole screen is more than a television can do while it scrolls.
+                                cinematic = backgroundMode == MetaScreenBackgroundMode.Cinematic && !LocalTelevisionUi.current,
                                 scrollOffsetPx = detailScrollOffsetPx,
                                 heroHeightPx = { heroHeightPx.intValue },
                                 heroTrailerSourceUrl = heroTrailerSourceUrl,
@@ -1754,7 +1771,7 @@ fun MetaDetailsScreen(
                             )
                         }
 
-                        if (!isDesktop && !useDesktopDetailLayout && showHeroBackButton) {
+                        if (!isDesktop && !LocalTelevisionUi.current && !useDesktopDetailLayout && showHeroBackButton) {
                             val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
                             // Keeps the light status bar icons and back arrow readable over pale backdrops.
                             Box(
@@ -2111,7 +2128,7 @@ fun MetaDetailsScreen(
             }
         }
 
-        if (displayedMeta == null) {
+        if (displayedMeta == null && !LocalTelevisionUi.current) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val loadingBackButtonStartPadding = if (isDesktop) {
                     desktopPageHorizontalPaddingForWidth(maxWidth.value)

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -38,14 +39,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.nuvio.app.LocalTelevisionUi
 import com.nuvio.app.core.ui.AppIconResource
 import com.nuvio.app.core.ui.appIconPainter
 import com.nuvio.app.core.ui.secondaryClick
@@ -88,11 +92,17 @@ fun DetailActionButtons(
     onPlayLongClick: (() -> Unit)? = null,
 ) {
     val playPainter = appIconPainter(AppIconResource.PlayerPlay)
-    val buttonHeight = if (isTablet) 56.dp else 52.dp
+    val television = LocalTelevisionUi.current
+    val buttonHeight = when {
+        television -> 48.dp
+        isTablet -> 56.dp
+        else -> 52.dp
+    }
     val iconButtonSize = buttonHeight
-    val playShape = RoundedCornerShape(40.dp)
+    val playShape = if (television) TelevisionActionShape else RoundedCornerShape(40.dp)
     val hapticFeedback = LocalHapticFeedback.current
-    var actionsExpanded by remember { mutableStateOf(false) }
+    // A television has the room, and a remote would need two more presses to open a menu first.
+    var actionsExpanded by remember { mutableStateOf(television) }
     val menuProgress by animateFloatAsState(
         targetValue = if (actionsExpanded) 1f else 0f,
         animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
@@ -102,7 +112,7 @@ fun DetailActionButtons(
 
     Box(
         modifier = modifier
-            .widthIn(max = if (isTablet) 520.dp else 420.dp)
+            .widthIn(max = if (television) Dp.Unspecified else if (isTablet) 520.dp else 420.dp)
             .fillMaxWidth()
             .height(buttonHeight),
     ) {
@@ -115,7 +125,7 @@ fun DetailActionButtons(
         ) {
             Surface(
                 modifier = playModifier
-                    .weight(1f)
+                    .then(if (television) Modifier.widthIn(min = 168.dp) else Modifier.weight(1f))
                     .height(buttonHeight),
                 shape = playShape,
                 color = if (playEnabled) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.surfaceVariant,
@@ -123,7 +133,7 @@ fun DetailActionButtons(
             ) {
                 Row(
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .then(if (television) Modifier.widthIn(min = 168.dp) else Modifier.fillMaxWidth())
                         .combinedClickable(
                             enabled = playEnabled,
                             onClick = {
@@ -133,7 +143,8 @@ fun DetailActionButtons(
                             role = Role.Button,
                         )
                         .secondaryClick(onPlayLongClick)
-                        .height(buttonHeight),
+                        .height(buttonHeight)
+                        .padding(horizontal = if (television) 28.dp else 0.dp),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -175,12 +186,16 @@ fun DetailActionButtons(
                 Spacer(modifier = Modifier.width(12.dp))
                 secondaryActions.forEachIndexed { index, action ->
                     Box(
-                        modifier = Modifier
-                            .width(iconButtonSize * menuProgress)
-                            .height(iconButtonSize)
-                            .graphicsLayer {
-                                clip = true
-                            },
+                        modifier = if (television) {
+                            Modifier
+                        } else {
+                            Modifier
+                                .width(iconButtonSize * menuProgress)
+                                .height(iconButtonSize)
+                                .graphicsLayer {
+                                    clip = true
+                                }
+                        },
                         contentAlignment = Alignment.Center,
                     ) {
                         if (actionsExpanded || menuProgress > 0.01f) {
@@ -211,7 +226,7 @@ fun DetailActionButtons(
                 Spacer(modifier = Modifier.width(12.dp * menuProgress))
             }
 
-            if (hasSecondaryActions) {
+            if (hasSecondaryActions && !television) {
                 Surface(
                     modifier = Modifier.size(iconButtonSize),
                     shape = CircleShape,
@@ -334,13 +349,15 @@ internal fun DetailIconAction(
     size: Dp,
     onLongClick: (() -> Unit)? = null,
 ) {
+    val television = LocalTelevisionUi.current
+    var focused by remember { mutableStateOf(false) }
     Surface(
         modifier = modifier.graphicsLayer {
             alpha = progress
             scaleX = 0.86f + (0.14f * progress)
             scaleY = 0.86f + (0.14f * progress)
         },
-        shape = CircleShape,
+        shape = if (television) TelevisionActionShape else CircleShape,
         color = if (active) {
             MaterialTheme.colorScheme.onBackground
         } else {
@@ -353,22 +370,38 @@ internal fun DetailIconAction(
         },
         tonalElevation = 6.dp,
     ) {
-        Box(
+        Row(
             modifier = Modifier
-                .size(size)
+                .height(size)
+                .widthIn(min = size)
+                .onFocusChanged { focused = it.isFocused }
                 .combinedClickable(
                     onClick = onClick,
                     onLongClick = onLongClick,
                     role = Role.Button,
                 )
-                .secondaryClick(onLongClick),
-            contentAlignment = Alignment.Center,
+                .secondaryClick(onLongClick)
+                .padding(horizontal = if (television) 14.dp else 0.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = label,
                 modifier = Modifier.size(21.dp),
             )
+            // An icon alone does not say what the button will do; there is no tooltip across the room.
+            if (television && focused) {
+                Text(
+                    text = label,
+                    modifier = Modifier.padding(start = 10.dp).clearAndSetSemantics {},
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
+
+/** The corners of the outline around a focused control follow this shape. */
+private val TelevisionActionShape = RoundedCornerShape(12.dp)

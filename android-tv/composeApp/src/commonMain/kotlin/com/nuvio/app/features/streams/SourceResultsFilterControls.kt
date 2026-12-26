@@ -60,6 +60,7 @@ internal fun SourceResultsFilterControls(
     onSheet: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
     searchHeight: Dp = 48.dp,
+    showSearch: Boolean = true,
 ) {
     if (availability.total == 0 && !filters.isActive) return
     val tokens = MaterialTheme.nuvio
@@ -68,7 +69,9 @@ internal fun SourceResultsFilterControls(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         val searchPlaceholder = stringResource(Res.string.source_filter_search)
-        if (isDesktop) {
+        if (!showSearch) {
+            Unit
+        } else if (isDesktop) {
             // Desktop keeps the toolbar field: Escape clears it and it carries its own clear button.
             NuvioDesktopTextField(
                 value = filters.search,

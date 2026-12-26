@@ -22,8 +22,34 @@ This is an Android TV developer preview. Actual television playback, account syn
 navigation require hardware acceptance. Host tests drive the profile picker, tabs, details and
 sources by remote and check that the focused control is outlined; the shared player flow retains
 its previous limitations, and Fire OS is unverified.
-The TV package intentionally disables the phone updater. Android TV APKs cannot be installed on
-Samsung Tizen or LG webOS, whose existing builds/releases are independent.
+Android TV APKs cannot be installed on Samsung Tizen or LG webOS, whose existing
+builds/releases are independent.
+
+## Torrents before playback
+
+When torrent playback is enabled and no debrid service is configured, resting on a torrent source for
+about a second joins that torrent and fetches the start and the end of its file, usually around 4 MB.
+Choosing the source continues from there. Only one torrent is kept ready; moving to another source
+leaves it, and leaving the page does so after ten seconds. Nothing is fetched ahead while a stream plays.
+
+## Automatic updates
+
+The TV app updates itself from this repository's releases. When it starts, and every six hours
+while it stays open, it reads the release list and takes the highest version that is published
+under an `android-tv-preview-vX.Y.Z` (or `android-tv-vX.Y.Z`) tag and has a file named
+`Starlit-TV-X.Y.Z.apk`. Samsung and LG releases never match. A newer version is downloaded in the
+background, checked against the SHA-256 digest GitHub reports for the file, and offered on screen
+once it is complete. Android itself refuses an APK signed with another certificate.
+
+- The viewer has to allow Starlit to install apps once; the app opens that settings page.
+- On Android 12 and newer, a downloaded update then installs by itself 15 seconds after the viewer
+  has left the app, unless playback or a download is still running. Android may still ask for the
+  first update, because it installs without a question only what the app itself installed before.
+- Older versions ask before every installation.
+- Settings has a "Check for updates" tile and a switch for automatic updates.
+
+Installations from before this feature have to be updated by hand once. Phone releases and their
+update channels are not used on television. Debug builds do not check by themselves.
 
 For the original released implementation, see the
 [legacy Android TV guide](https://github.com/Beelzebub2/starlit/blob/aaee93c7cb3e2d8a55efef421c09d3825ef243f4/docs/ANDROID-TV.md).

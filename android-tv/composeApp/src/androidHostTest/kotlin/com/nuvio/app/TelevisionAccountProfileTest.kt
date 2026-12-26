@@ -111,10 +111,10 @@ class TelevisionAccountProfileTest {
         tv.awaitText("Movie 2")
         tv.capture("account-home")
 
-        // Into the content, down to the first row, then along to its third poster.
-        tv.press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT)
-        tv.press(KeyEvent.KEYCODE_DPAD_RIGHT)
-        tv.settle(500)
+        // The remote starts on the first poster. Two steps along is the third.
+        tv.awaitFocusOn("Movie 1")
+        tv.press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT)
+        tv.awaitFocusOn("Movie 3")
         val opened = checkNotNull(tv.focusedText()) { "No poster is focused. On screen: ${tv.texts()}" }
         tv.capture("account-poster")
         assertTrue(opened.startsWith("Movie"), "Expected a poster, but \"$opened\" is focused")
