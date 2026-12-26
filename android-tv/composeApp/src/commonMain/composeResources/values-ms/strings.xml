@@ -2533,7 +2533,7 @@ Rangkaian</string>
     <string name="collections_editor_media_series_suffix">Siri</string>
     <string name="cloud_library_playback_disabled">Pustaka awan dilumpuhkan.</string>
     <string name="settings_playback_introdb_invalid_api_key">Tidak sah API Kunci atau sambungan gagal</string>
-    <string name="addons_manifest_missing_field">Manifes tiada \&quot;%1$s\&quot;</string>
+    <string name="addons_manifest_missing_field">Manifes tiada &quot;%1$s&quot;</string>
     <string name="collections_editor_tmdb_collection_title_format">TMDB Koleksi %1$s</string>
     <string name="collections_editor_tmdb_director_title_format">TMDB Pengarah %1$s</string>
     <string name="collections_editor_tmdb_discover_title">TMDB Temui</string>

@@ -1,9 +1,7 @@
 package com.nuvio.app
 
 import android.app.Application
-import android.content.Context
 import android.view.KeyEvent
-import androidx.test.core.app.ApplicationProvider
 import com.nuvio.app.features.profiles.ProfileRepository
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.Dispatcher
@@ -50,14 +48,12 @@ class TelevisionAccountProfileTest {
             }
         }
         server.start()
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        context.getSharedPreferences("server_configuration", Context.MODE_PRIVATE).edit()
-            .putBoolean("custom_enabled", true)
-            .putBoolean("email_password_auth", true)
-            .putString("backend_url", server.url("/").toString().trimEnd('/'))
-            .putString("publishable_key", "test-key")
-            .commit()
-        profiles = signInForTest("user-1", anonymous = false, listOf(1 to "Alex", 2 to "Sam", 3 to "Kids"))
+        profiles = signInForTest(
+            userId = "user-1",
+            anonymous = false,
+            profiles = listOf(1 to "Alex", 2 to "Sam", 3 to "Kids"),
+            backendUrl = server.url("/").toString().trimEnd('/'),
+        )
     }
 
     @After
@@ -91,7 +87,7 @@ class TelevisionAccountProfileTest {
         reply = { path ->
             when {
                 path.endsWith("sync_pull_profiles") -> json(profiles)
-                path.endsWith("sync_pull_addons") ->
+                path.endsWith("/rest/v1/addons") ->
                     json("""[{"url":"${server.url("/addon/manifest.json")}","name":"Fixture","enabled":true,"sort_order":0}]""")
                 path.endsWith("manifest.json") -> json(
                     """{"id":"fixture","version":"1.0.0","name":"Fixture","description":"d",""" +

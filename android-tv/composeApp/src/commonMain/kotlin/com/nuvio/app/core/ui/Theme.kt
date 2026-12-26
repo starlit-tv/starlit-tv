@@ -1,5 +1,7 @@
 package com.nuvio.app.core.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalRippleConfiguration
@@ -276,6 +278,7 @@ internal fun desktopUiScaleForWindow(widthDp: Float, heightDp: Float): Float {
     return rawScale.coerceIn(NuvioDesktopMinUiScale, NuvioDesktopMaxUiScale)
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun NuvioTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -313,6 +316,7 @@ fun NuvioTheme(
         ),
         LocalNuvioThemeTokens provides tokens,
         LocalNuvioTypeScale provides NuvioTypeTokens,
+        LocalBringIntoViewSpec provides if (television) TelevisionBringIntoViewSpec else LocalBringIntoViewSpec.current,
         LocalRippleConfiguration provides if (television) TelevisionRippleConfiguration else NuvioRippleConfiguration,
         LocalAppTheme provides appTheme,
         LocalThemePalette provides palette,

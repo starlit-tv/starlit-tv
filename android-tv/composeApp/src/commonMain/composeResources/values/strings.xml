@@ -349,7 +349,7 @@
     <string name="about_made_by_format">Made by %1$s</string>
     <string name="about_based_on_nuvio_version_format">Based on Nuvio %1$s by Tapframe and friends</string>
     <string name="about_based_on_nuvio">Based on Nuvio by Tapframe and friends</string>
-    <string name="settings_licenses_attributions_app_body">Made by Beelzebub2 and based on Nuvio. Open the author\'s GitHub profile.</string>
+    <string name="settings_licenses_attributions_app_body">Made by Beelzebub2 and based on Nuvio. Open the author's GitHub profile.</string>
     <string name="settings_licenses_attributions_upstream_desktop_title">Nuvio Desktop</string>
     <string name="compose_action_off">Off</string>
     <string name="compose_action_on">On</string>
@@ -2403,7 +2403,7 @@
     <string name="library_sort_added_asc">Oldest added</string>
     <string name="library_sort_added_desc">Recently added</string>
     <string name="library_sort_title_asc">Title A–Z</string>
-    <string name="library_error_sort_failed">Couldn\'t load sort order. Showing provider order.</string>
+    <string name="library_error_sort_failed">Couldn't load sort order. Showing provider order.</string>
     <string name="library_sort_title_desc">Title Z–A</string>
     <string name="library_sort_provider_order">Tracker order</string>
     <string name="library_source_cloud">Cloud files</string>
@@ -2661,7 +2661,7 @@
     <string name="cloud_library_playback_disabled">Cloud library is disabled.</string>
     <!-- IntroDB settings -->
     <string name="settings_playback_introdb_invalid_api_key">Invalid API Key or connection failed</string>
-    <string name="addons_manifest_missing_field">Manifest missing \"%1$s\"</string>
+    <string name="addons_manifest_missing_field">Manifest missing "%1$s"</string>
     <string name="collections_editor_tmdb_collection_title_format">TMDB Collection %1$s</string>
     <string name="collections_editor_tmdb_director_title_format">TMDB Director %1$s</string>
     <string name="collections_editor_tmdb_discover_title">TMDB Discover</string>
@@ -3109,7 +3109,7 @@
     <string name="tv_library_loading">Loading your library…</string>
     <string name="tv_library_empty">Your library is empty. Browse Home to find something to watch.</string>
     <string name="tv_search_label">Search films, series and anime</string>
-    <string name="tv_search_hint">Select the search field and use your TV\'s on-screen keyboard.</string>
+    <string name="tv_search_hint">Select the search field and use your TV's on-screen keyboard.</string>
     <string name="tv_search_loading">Searching…</string>
     <string name="tv_search_empty">No results. Try a different title or check your add-ons.</string>
     <string name="tv_settings_account">Account and sync</string>
@@ -3131,7 +3131,7 @@
     <string name="mal_tv_sync_success">Connection synced to this Starlit profile. Load it from MyAnimeList settings on your TV.</string>
     <string name="mal_tv_sync_failure">Unable to sync MyAnimeList. Sign in to Starlit and retry.</string>
     <string name="mal_tv_sync_button">Sync connection to linked TVs</string>
-    <string name="mal_tv_sync_description">Shares this profile\'s MyAnimeList tokens through private account provider sync. Account server administrators are trusted.</string>
+    <string name="mal_tv_sync_description">Shares this profile's MyAnimeList tokens through private account provider sync. Account server administrators are trusted.</string>
     <string name="remote_handoff_choose_target">Choose a device</string>
     <string name="remote_handoff_to_device">Play on device</string>
     <string name="remote_tv_android_only">TV remote control is currently available on Android phones.</string>

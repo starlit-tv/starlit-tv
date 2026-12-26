@@ -2303,7 +2303,7 @@
     <string name="library_sort_added_asc">เก่าที่สุดที่เพิ่ม</string>
     <string name="library_sort_added_desc">เพิ่มล่าสุด</string>
     <string name="library_sort_title_asc">ชื่อ A–Z</string>
-    <string name="library_error_sort_failed">Couldn\'t load sort order. กำลังแสดงคำสั่งซื้อของผู้ให้บริการ</string>
+    <string name="library_error_sort_failed">Couldn't load sort order. กำลังแสดงคำสั่งซื้อของผู้ให้บริการ</string>
     <string name="library_sort_title_desc">ชื่อ Z–A</string>
     <string name="library_sort_provider_order">ลำดับตัวติดตาม</string>
     <string name="library_source_cloud">ไฟล์คลาวด์</string>
@@ -2523,7 +2523,7 @@
     <string name="collections_editor_media_series_suffix">ซีรีส์</string>
     <string name="cloud_library_playback_disabled">ไลบรารีคลาวด์ถูกปิดใช้งาน</string>
     <string name="settings_playback_introdb_invalid_api_key">รหัส API ไม่ถูกต้องหรือการเชื่อมต่อล้มเหลว</string>
-    <string name="addons_manifest_missing_field">รายการหายไป \&quot;%1$s\&quot;</string>
+    <string name="addons_manifest_missing_field">รายการหายไป &quot;%1$s&quot;</string>
     <string name="collections_editor_tmdb_collection_title_format">TMDB คอลเลกชัน %1$s</string>
     <string name="collections_editor_tmdb_director_title_format">TMDB ผู้อำนวยการ %1$s</string>
     <string name="collections_editor_tmdb_discover_title">TMDB ค้นหา</string>

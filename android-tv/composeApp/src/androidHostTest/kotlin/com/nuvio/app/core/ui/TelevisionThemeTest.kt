@@ -40,4 +40,15 @@ class TelevisionThemeTest {
         assertEquals(1f, televisionUiScaleForWindow(930f))
         assertEquals(1f, televisionUiScaleForWindow(320f), "picture-in-picture keeps its own density")
     }
+
+    @Test
+    fun focusedItemsRestAwayFromTheEdgesOfAList() {
+        fun restingOffset(offset: Float, size: Float) =
+            offset - TelevisionBringIntoViewSpec.calculateScrollDistance(offset, size, containerSize = 1_000f)
+
+        assertEquals(300f, restingOffset(offset = 950f, size = 200f), "comes in from the far edge")
+        assertEquals(300f, restingOffset(offset = -150f, size = 200f), "comes in from the near edge")
+        assertEquals(200f, restingOffset(offset = 950f, size = 800f), "a large item is still shown whole")
+        assertEquals(300f, restingOffset(offset = 950f, size = 1_500f), "an oversized item shows its start")
+    }
 }

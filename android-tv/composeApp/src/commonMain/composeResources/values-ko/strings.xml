@@ -2502,7 +2502,7 @@
     <string name="collections_editor_media_series_suffix">시리즈</string>
     <string name="cloud_library_playback_disabled">클라우드 라이브러리가 비활성화되었습니다.</string>
     <string name="settings_playback_introdb_invalid_api_key">유효하지 않음 API 키 또는 연결 실패</string>
-    <string name="addons_manifest_missing_field">매니페스트 누락 \&quot;%1$s\&quot;</string>
+    <string name="addons_manifest_missing_field">매니페스트 누락 &quot;%1$s&quot;</string>
     <string name="collections_editor_tmdb_collection_title_format">TMDB 컬렉션 %1$s</string>
     <string name="collections_editor_tmdb_director_title_format">TMDB 이사 %1$s</string>
     <string name="collections_editor_tmdb_discover_title">TMDB 발견하다</string>
@@ -3376,7 +3376,7 @@
     <string name="lists_updated">%1$s 업데이트됨</string>
     <string name="lists_confirm_title">%1$s을(를) 업데이트할까요?</string>
     <string name="lists_confirm_episodes">Starlit과 연결된 서비스에서 %1$d개 에피소드가 시청 완료로 표시됩니다.</string>
-    <string name="lists_confirm_dropped_hides">중단하면 \'계속 시청하기\'에서도 숨겨집니다.</string>
+    <string name="lists_confirm_dropped_hides">중단하면 '계속 시청하기'에서도 숨겨집니다.</string>
     <string name="lists_tab_title">목록</string>
     <string name="lists_open_on">%1$s에서 열기</string>
     <string name="lists_filter_all">전체</string>
@@ -3392,8 +3392,8 @@
     <string name="lists_load_failed">%1$s 목록을 불러오지 못했습니다.</string>
     <string name="lists_empty_title">목록이 비어 있습니다</string>
     <string name="lists_empty_body">%1$s 또는 Starlit의 작품 페이지에서 작품을 추가하면 여기에 표시됩니다.</string>
-    <string name="lists_empty_status_title">\'%1$s\'에 항목이 없습니다</string>
-    <string name="lists_empty_status_body">%2$s에서 \'%1$s\'(으)로 표시한 작품이 여기에 나타납니다.</string>
+    <string name="lists_empty_status_title">'%1$s'에 항목이 없습니다</string>
+    <string name="lists_empty_status_body">%2$s에서 '%1$s'(으)로 표시한 작품이 여기에 나타납니다.</string>
     <string name="lists_disconnected_title">%1$s이(가) 연결되어 있지 않습니다</string>
     <string name="lists_disconnected_body">여기서 목록을 보고 편집하려면 설정 → 통합에서 %1$s을(를) 다시 연결하세요.</string>
     <string name="lists_no_services_title">표시할 목록이 없습니다</string>
@@ -3413,12 +3413,12 @@
     </plurals>
     <string name="lists_remove_entry">목록에서 제거</string>
     <string name="lists_remove_entry_title">%1$s에서 제거할까요?</string>
-    <string name="lists_remove_entry_message">\'%1$s\'이(가) 상태, 점수, 에피소드 진행 상황과 함께 목록에서 제거됩니다.</string>
+    <string name="lists_remove_entry_message">'%1$s'이(가) 상태, 점수, 에피소드 진행 상황과 함께 목록에서 제거됩니다.</string>
     <string name="lists_removed_from">%1$s에서 제거됨</string>
     <string name="lists_remove_history">시청 기록에서 제거…</string>
     <string name="lists_remove_history_title">시청 기록에서 제거할까요?</string>
     <plurals name="lists_remove_history_message">
-        <item quantity="other">\'%2$s\'의 시청 기록 %1$d개를 Starlit과 연결된 서비스에서 제거합니다. %3$s의 상태가 바뀔 수 있습니다.</item>
+        <item quantity="other">'%2$s'의 시청 기록 %1$d개를 Starlit과 연결된 서비스에서 제거합니다. %3$s의 상태가 바뀔 수 있습니다.</item>
     </plurals>
     <string name="lists_remove_history_all_plays">%1$s에서는 재시청과 스페셜을 포함해 이 작품의 모든 시청 기록도 삭제됩니다.</string>
     <plurals name="lists_removed_history">

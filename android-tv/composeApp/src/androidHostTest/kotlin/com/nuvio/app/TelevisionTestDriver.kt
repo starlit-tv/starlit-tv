@@ -16,32 +16,79 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
+import androidx.startup.Initializer
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
+import com.nuvio.app.core.network.ServerCapabilities
+import com.nuvio.app.core.network.ServerConfiguration
+import com.nuvio.app.core.network.ServerConfigurationRepository
+import com.nuvio.app.core.network.ServerConfigurationStorage
+import com.nuvio.app.core.network.SupabaseProvider
 import com.nuvio.app.features.profiles.ProfileRepository
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowChoreographer
 import java.io.File
+import java.time.Duration
 import java.util.concurrent.TimeUnit
 
 /** Same entry point as com.starlit.tv.TelevisionActivity, which lives in the app module. */
 class TestTelevisionActivity : MainActivity() {
     override val televisionExperience: Boolean = true
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        // From here frames come only as the driver lets time pass. Left alone, every frame anything
+        // waits for runs at once, before the screen has been laid out.
+        ShadowChoreographer.setFrameDelay(Duration.ofMillis(FRAME_MS))
+        ShadowChoreographer.setPaused(true)
+    }
+}
+
+private const val FRAME_MS = 16L
+
+/** Attaching a new window needs a frame straight away. */
+private fun runFramesFreely() {
+    ShadowChoreographer.setPaused(false)
+    ShadowChoreographer.setFrameDelay(Duration.ofMillis(1))
 }
 
 /**
  * Starts from [userId]'s cached profiles. Repositories are process-wide, so this also replaces whatever
  * an earlier test left signed in; a stored session would need a real token exchange.
  */
-internal fun signInForTest(userId: String, anonymous: Boolean, profiles: List<Pair<Int, String>>): String {
+internal fun signInForTest(
+    userId: String,
+    anonymous: Boolean,
+    profiles: List<Pair<Int, String>>,
+    backendUrl: String = "http://127.0.0.1:9",
+): String {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    // The account client keeps its session in settings that a manifest entry sets up in the real app.
+    (Class.forName("com.russhwolf.settings.SettingsInitializer").getDeclaredConstructor()
+        .apply { isAccessible = true }
+        .newInstance() as Initializer<*>)
+        .create(context)
+    ServerConfigurationStorage.initialize(context)
+    check(
+        ServerConfigurationRepository.saveCustom(
+            ServerConfiguration(
+                backendUrl = backendUrl,
+                publishableKey = "test-key",
+                capabilities = ServerCapabilities(emailPasswordAuth = true, tvLogin = false),
+                isCustom = true,
+            ),
+        ),
+    )
+    runBlocking { SupabaseProvider.reset() }
     val payload = profiles.joinToString(",", "[", "]") { (index, name) ->
         """{"id":"p$index","user_id":"$userId","profile_index":$index,"name":"$name","avatar_color_hex":"#1E88E5"}"""
     }
-    ApplicationProvider.getApplicationContext<Context>()
-        .getSharedPreferences("nuvio_profile_cache", Context.MODE_PRIVATE).edit()
+    context.getSharedPreferences("nuvio_profile_cache", Context.MODE_PRIVATE).edit()
         .putString("profile_payload", """{"userId":"$userId","activeProfileIndex":1,"profiles":$payload}""")
         .commit()
     ProfileRepository.clearInMemory()
@@ -75,14 +122,23 @@ internal class TelevisionTestDriver : AutoCloseable {
         )
         // Clickables refuse focus in touch mode, which is Robolectric's default and never a television's.
         InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        runFramesFreely()
         scenario = ActivityScenario.launch(Intent(context, TestTelevisionActivity::class.java))
+    }
+
+    /** Destroys the activity and restores it from its saved state, as Android does under pressure. */
+    fun recreate() {
+        runFramesFreely()
+        // A frame that was scheduled while time stood still is only delivered once time moves.
+        shadowOf(Looper.getMainLooper()).idleFor(FRAME_MS, TimeUnit.MILLISECONDS)
+        scenario.recreate()
     }
 
     /** Lets background work run for real while the main looper and frame clock advance. */
     fun settle(millis: Long = 1_000) {
-        repeat((millis / STEP_MS).toInt().coerceAtLeast(1)) {
-            Thread.sleep(5)
-            shadowOf(Looper.getMainLooper()).idleFor(STEP_MS, TimeUnit.MILLISECONDS)
+        repeat((millis / FRAME_MS).toInt().coerceAtLeast(1)) {
+            Thread.sleep(2)
+            shadowOf(Looper.getMainLooper()).idleFor(FRAME_MS, TimeUnit.MILLISECONDS)
             // Robolectric has no display, so nothing else triggers the pass that places new content.
             scenario.onActivity { activity ->
                 composeRoots(activity.window.decorView).forEach { it.measureAndLayoutForTest() }
@@ -94,7 +150,7 @@ internal class TelevisionTestDriver : AutoCloseable {
         val deadline = System.nanoTime() + timeoutMs * 1_000_000
         while (!condition()) {
             check(System.nanoTime() < deadline) { "Timed out waiting for $description. On screen: ${texts()}" }
-            settle(STEP_MS)
+            settle(FRAME_MS)
         }
     }
 
@@ -197,9 +253,5 @@ internal class TelevisionTestDriver : AutoCloseable {
     private fun composeRoots(view: View): List<RootForTest> = buildList {
         if (view is RootForTest) add(view)
         if (view is ViewGroup) for (index in 0 until view.childCount) addAll(composeRoots(view.getChildAt(index)))
-    }
-
-    private companion object {
-        const val STEP_MS = 50L
     }
 }

@@ -2502,7 +2502,7 @@
     <string name="collections_editor_media_series_suffix">Mfululizo</string>
     <string name="cloud_library_playback_disabled">Maktaba ya wingu imezimwa.</string>
     <string name="settings_playback_introdb_invalid_api_key">Batili API Ufunguo au muunganisho haukufaulu</string>
-    <string name="addons_manifest_missing_field">Manifest missing \&quot;%1$s\&quot;</string>
+    <string name="addons_manifest_missing_field">Manifest missing &quot;%1$s&quot;</string>
     <string name="collections_editor_tmdb_collection_title_format">TMDB Mkusanyiko %1$s</string>
     <string name="collections_editor_tmdb_director_title_format">TMDB Mkurugenzi %1$s</string>
     <string name="collections_editor_tmdb_discover_title">TMDB Gundua</string>

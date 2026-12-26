@@ -127,7 +127,7 @@
     <string name="collections_editor_shape_square">Vierkant</string>
     <string name="collections_editor_shape_wide">Breed</string>
     <string name="collections_editor_show_all_tab_desc">Combineer alle catalogi in één tabblad</string>
-    <string name="collections_editor_show_all_tab">Tabblad \"Alles\" tonen</string>
+    <string name="collections_editor_show_all_tab">Tabblad "Alles" tonen</string>
     <string name="collections_editor_show_gif_when_configured_desc">Speel de ingestelde GIF af in plaats van de statische omslag wanneer beschikbaar.</string>
     <string name="collections_editor_show_gif_when_configured">GIF tonen wanneer ingesteld</string>
     <string name="collections_editor_source_count">%1$d bron(nen) · %2$s</string>
@@ -567,7 +567,7 @@
     <string name="sentry_help_title">Hoe dit helpt</string>
     <string name="sentry_help_body">Rapporten worden gegroepeerd op app-versie, apparaatmodel, Android-versie en stacktrace, zodat de meest voorkomende echte crashes als eerste kunnen worden opgelost.</string>
     <string name="sentry_sent_title">Verzonden</string>
-    <string name="sentry_sent_body">Crashes, huidige ANR\'s, stacktraces, app-versie, buildtype, variant, apparaat- en OS-metadata, plus veilige netwerk-breadcrumbs met methode, host, pad, status, duur en type uitzondering.</string>
+    <string name="sentry_sent_body">Crashes, huidige ANR's, stacktraces, app-versie, buildtype, variant, apparaat- en OS-metadata, plus veilige netwerk-breadcrumbs met methode, host, pad, status, duur en type uitzondering.</string>
     <string name="sentry_not_sent_title">Niet verzonden</string>
     <string name="sentry_not_sent_body">Wachtwoorden, toegangstokens, refreshtokens, request-bodies, response-bodies, headers, cookies, screenshots, view-hiërarchie, sessie-replay, ruwe diagnostiek, en query- of fragmentwaarden van stream-URL's.</string>
     <string name="sentry_keep_enabled">Aan houden</string>
@@ -2076,7 +2076,7 @@
     <string name="cloud_library_playback_disabled">Cloudbibliotheek is uitgeschakeld.</string>
     <!-- IntroDB settings -->
     <string name="settings_playback_introdb_invalid_api_key">Ongeldige API-sleutel of verbinding mislukt</string>
-    <string name="addons_manifest_missing_field">Manifest mist \"%1$s\"</string>
+    <string name="addons_manifest_missing_field">Manifest mist "%1$s"</string>
     <string name="collections_editor_tmdb_collection_title_format">TMDB-collectie %1$s</string>
     <string name="collections_editor_tmdb_director_title_format">TMDB-regisseur %1$s</string>
     <string name="collections_editor_tmdb_discover_title">TMDB Ontdekken</string>
@@ -2269,7 +2269,7 @@
     </plurals>
     <string name="layout_overall_ratings">Algemene beoordelingen</string>
     <string name="layout_overall_ratings_sub_on">Standaard- en TMDB-beoordelingen worden getoond.</string>
-    <string name="layout_overall_ratings_sub_off">Standaard- en TMDB-beoordelingen zijn verborgen. Instellingen van MDBList-providers hebben voorrang op detailpagina\'s.</string>
+    <string name="layout_overall_ratings_sub_off">Standaard- en TMDB-beoordelingen zijn verborgen. Instellingen van MDBList-providers hebben voorrang op detailpagina's.</string>
     <string name="layout_episode_ratings">Beoordelingen van afleveringen</string>
     <string name="layout_episode_ratings_sub">Kies welke beoordelingen van afleveringen zichtbaar zijn.</string>
     <string name="layout_ratings_show">Tonen</string>
@@ -2340,7 +2340,7 @@
     <string name="remote_pc_auto_reconnect_caption">Maak opnieuw verbinding met uw meest recent gekoppelde pc wanneer Starlit wordt geopend. Probeer eerst Wi-Fi en vervolgens Bluetooth, indien beschikbaar.</string>
     <string name="remote_pc_auto_reconnect_title">Automatisch opnieuw verbinden bij het starten van de app</string>
     <string name="remote_pc_hero_hint">Open Telefoonafstandsbediening op de pc. Gebruik hetzelfde account en netwerk.</string>
-    <string name="remote_pc_manage">Beheer pc\'s</string>
+    <string name="remote_pc_manage">Beheer pc's</string>
     <string name="remote_pc_saved_bluetooth">Bluetooth · geen code nodig</string>
     <string name="remote_pc_saved_wifi">Wi-Fi · vraagt om bevestiging</string>
     <string name="remote_pc_tab_downloads_active">%1$d actief</string>
@@ -2350,7 +2350,7 @@
     <string name="remote_playback_window_fullscreen">Starlit is op volledig scherm</string>
     <string name="remote_playback_window_windowed">Starlit bevindt zich in een venster</string>
     <string name="remote_source_cached">In cache opgeslagen</string>
-    <string name="remote_source_peers">Collega\'s: %1$d</string>
+    <string name="remote_source_peers">Collega's: %1$d</string>
     <string name="remote_source_picker_controller">Open PC-controller</string>
     <string name="remote_source_picker_device">Verbonden met %1$s</string>
     <string name="remote_source_picker_disconnected">De verbinding met de pc is verbroken. Maak opnieuw verbinding om het opnieuw te proberen.</string>
@@ -2399,7 +2399,7 @@
     <string name="settings_continue_watching_rail_priority_movies">Eerst films</string>
     <string name="settings_continue_watching_rail_priority_series">Serie eerst</string>
     <string name="settings_continue_watching_rail_priority_title">Eerst verder kijken naar Row</string>
-    <string name="settings_continue_watching_separate_rows_description">Toon afzonderlijke rijen per inhoudstype. Niet-geclassificeerde titels blijven in de rij \'Anders\' staan.</string>
+    <string name="settings_continue_watching_separate_rows_description">Toon afzonderlijke rijen per inhoudstype. Niet-geclassificeerde titels blijven in de rij 'Anders' staan.</string>
     <string name="settings_continue_watching_separate_rows_title">Aparte films, series en anime</string>
     <string name="settings_homescreen_disable_all_catalogs">Schakel alle catalogi uit</string>
     <string name="settings_homescreen_enable_all_catalogs">Schakel alle catalogi in</string>
@@ -2421,7 +2421,7 @@
     <string name="settings_playback_surround_headset_5_1">Stereo naar headset 5.1 PCM (experimenteel)</string>
     <string name="settings_playback_surround_headset_5_1_description">Voor headsetdrivers met 5.1 virtuele surroundverwerking. Verzendt zeskanaals PCM wanneer Windows het formaat accepteert; schakel ruimtelijke verwerking in uw headsetsoftware in. Starlit voegt geen HRTF toe, en een stereodownmix is ​​geen virtuele surround. Standaard uitgeschakeld.</string>
     <string name="settings_playback_surround_headset_upmix">Stereo naar headset 7.1 PCM (experimenteel)</string>
-    <string name="settings_playback_surround_headset_upmix_description">Voor headsetstuurprogramma\'s die 7.1 PCM accepteren, inclusief apparaten buiten Corsair. Schakel virtuele surround in uw headsetsoftware in. Starlit biedt geen binaurale/HRTF-verwerking en verifieert niet dat de driver het signaal virtualiseert. Standaard uitgeschakeld.</string>
+    <string name="settings_playback_surround_headset_upmix_description">Voor headsetstuurprogramma's die 7.1 PCM accepteren, inclusief apparaten buiten Corsair. Schakel virtuele surround in uw headsetsoftware in. Starlit biedt geen binaurale/HRTF-verwerking en verifieert niet dat de driver het signaal virtualiseert. Standaard uitgeschakeld.</string>
     <string name="settings_playback_surround_section">SURROUND AUDIO · EXPERIMENTEEL</string>
     <string name="settings_playback_surround_automatic">Automatisch surroundgeluid</string>
     <string name="settings_playback_surround_automatic_description">Probeert compatibele 7.1/5.1 PCM-uitvoer. Als dat mislukt, speelt de oorspronkelijke audio. Virtuele surround op de headset is niet gegarandeerd. Standaard uit.</string>
@@ -2477,7 +2477,7 @@
     <string name="watch_order_verified">Horlogebestelling beoordeeld</string>
     <string name="watch_order_view_all">Bekijk volledige bestelling</string>
     <string name="watch_order_watched">Bekeken</string>
-    <string name="diagnostics_consent_privacy">Geen titels, zoekopdrachten, accounts, URL\'s of onbewerkte logs. Een tijdelijk willekeurig token beperkt misbruik; gegevens worden maximaal 30 dagen bewaard.</string>
+    <string name="diagnostics_consent_privacy">Geen titels, zoekopdrachten, accounts, URL's of onbewerkte logs. Een tijdelijk willekeurig token beperkt misbruik; gegevens worden maximaal 30 dagen bewaard.</string>
     <string name="diagnostics_consent_usage">Anonieme diagnostiek</string>
     <string name="diagnostics_consent_usage_detail">App wordt gelanceerd; Technische fouten, waarschuwingen en afspeel-/downloadresultaten per app-versie en platform. Geen schermbezoeken of permanente apparaat-ID.</string>
     <string name="remote_firewall_public_body">Windows heeft ten minste één netwerk als Openbaar gemarkeerd. Controleer of uw Ethernet-verbinding openbaar is; een andere adapter kan verantwoordelijk zijn. Op vertrouwd bekabeld Ethernet kunt u Starlit expliciet toestaan ​​voor lokale subnettelefoons met goedkeuring van de beheerder. U kunt ook uw vertrouwde thuisnetwerk als Privé markeren. Deze uitzondering opent niet Openbaar Wi-Fi.</string>
@@ -2486,7 +2486,7 @@
     <string name="sentry_sent_body_desktop">Niet-afgehandelde fouten, stacktraces, app-versie, besturingssysteem, architectuur en runtime-details. Geen navigatiegeschiedenis.</string>
     <string name="settings_advanced_usage_analytics">Anonieme diagnostiek</string>
     <string name="settings_advanced_usage_analytics_subtitle">Optionele fout-, waarschuwings- en betrouwbaarheidstellingen per versie en platform. Geen activiteitengeschiedenis of permanente apparaat-ID.</string>
-    <string name="mal_tv_sync_button">Synchroniseer de verbinding met gekoppelde tv\'s</string>
+    <string name="mal_tv_sync_button">Synchroniseer de verbinding met gekoppelde tv's</string>
     <string name="mal_tv_sync_description">Deelt de MyAnimeList-tokens van dit profiel via synchronisatie met een privéaccountprovider. Accountserverbeheerders worden vertrouwd.</string>
     <string name="mal_tv_sync_failure">Kan MyAnimeList niet synchroniseren. Meld u aan bij Starlit en probeer het opnieuw.</string>
     <string name="mal_tv_sync_success">Verbinding gesynchroniseerd met dit Starlit-profiel. Laad het vanuit de MyAnimeList-instellingen op uw tv.</string>
@@ -2519,7 +2519,7 @@
     <string name="tv_settings_switch_profile">Profiel wisselen</string>
     <string name="tv_settings_switch_profile_desc">Kies wie er kijkt</string>
     <string name="tv_view_details">Bekijk details ›</string>
-    <string name="remote_bluetooth_paired_devices">Gekoppelde Bluetooth pc\'s (mogelijk offline)</string>
+    <string name="remote_bluetooth_paired_devices">Gekoppelde Bluetooth pc's (mogelijk offline)</string>
     <string name="remote_handoff_choose_target">Kies een apparaat</string>
     <string name="remote_handoff_to_device">Afspelen op apparaat</string>
     <string name="remote_tv_starlit_approve">Keur de overeenkomende code goed op de tv:</string>
@@ -2533,11 +2533,11 @@
     <string name="remote_handoff_reject">Afwijzen</string>
     <string name="remote_handoff_send">Afspelen op Starlit PC</string>
     <string name="remote_handoff_sent">Afspeelverzoek verzonden. Keur het goed op uw PC en kies daar een bron.</string>
-    <string name="remote_handoff_unavailable">Kan niet verzenden naar PC. Controleer de koppelings-, profiel- en inhouds-ID\'s.</string>
-    <string name="remote_pc_controller_description">Bedien pc\'s en Samsung Tizen of LG webOS tv\'s op hetzelfde netwerk.</string>
+    <string name="remote_handoff_unavailable">Kan niet verzenden naar PC. Controleer de koppelings-, profiel- en inhouds-ID's.</string>
+    <string name="remote_pc_controller_description">Bedien pc's en Samsung Tizen of LG webOS tv's op hetzelfde netwerk.</string>
     <string name="remote_pc_controller_title">Afstandsbediening</string>
     <string name="remote_tv_android_only">TV afstandsbediening is momenteel beschikbaar op Android telefoons.</string>
-    <string name="remote_tv_available">Beschikbare tv\'s</string>
+    <string name="remote_tv_available">Beschikbare tv's</string>
     <string name="remote_tv_connected_title">TV aangesloten</string>
     <string name="remote_tv_controls_hint">Maakt gebruik van de ingebouwde externe API van uw televisie. De bedieningselementen werken in Starlit- en andere TV-schermen, indien ondersteund.</string>
     <string name="remote_tv_down">Omlaag</string>
@@ -2556,7 +2556,7 @@
     <string name="remote_tv_private_ip">Alleen privé LAN-adres (bijvoorbeeld 192.168.1.20).</string>
     <string name="remote_tv_rewind">Terugspoelen</string>
     <string name="remote_tv_right">Juist</string>
-    <string name="remote_tv_search">Vind smart-tv\'s</string>
+    <string name="remote_tv_search">Vind smart-tv's</string>
     <string name="remote_tv_tab">TV</string>
     <string name="remote_tv_title">TV op afstand</string>
     <string name="remote_tv_up">Omhoog</string>

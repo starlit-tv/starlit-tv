@@ -2505,7 +2505,7 @@
     <string name="collections_editor_media_series_suffix">సిరీస్</string>
     <string name="cloud_library_playback_disabled">క్లౌడ్ లైబ్రరీ నిలిపివేయబడింది.</string>
     <string name="settings_playback_introdb_invalid_api_key">చెల్లదు API కీ లేదా కనెక్షన్ విఫలమైంది</string>
-    <string name="addons_manifest_missing_field">మానిఫెస్ట్ లేదు \&quot;%1$s\&quot;</string>
+    <string name="addons_manifest_missing_field">మానిఫెస్ట్ లేదు &quot;%1$s&quot;</string>
     <string name="collections_editor_tmdb_collection_title_format">TMDB సేకరణ %1$s</string>
     <string name="collections_editor_tmdb_director_title_format">TMDB దర్శకుడు %1$s</string>
     <string name="collections_editor_tmdb_discover_title">TMDB కనుగొనండి</string>

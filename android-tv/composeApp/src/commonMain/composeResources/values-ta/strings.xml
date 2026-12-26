@@ -2507,7 +2507,7 @@
     <string name="collections_editor_media_series_suffix">தொடர்</string>
     <string name="cloud_library_playback_disabled">கிளவுட் லைப்ரரி முடக்கப்பட்டுள்ளது.</string>
     <string name="settings_playback_introdb_invalid_api_key">தவறான API விசை அல்லது இணைப்பு தோல்வியடைந்தது</string>
-    <string name="addons_manifest_missing_field">மேனிஃபெஸ்ட் இல்லை \&quot;%1$s\&quot;</string>
+    <string name="addons_manifest_missing_field">மேனிஃபெஸ்ட் இல்லை &quot;%1$s&quot;</string>
     <string name="collections_editor_tmdb_collection_title_format">TMDB தொகுப்பு %1$s</string>
     <string name="collections_editor_tmdb_director_title_format">TMDB இயக்குனர் %1$s</string>
     <string name="collections_editor_tmdb_discover_title">TMDB கண்டறியவும்</string>

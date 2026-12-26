@@ -87,7 +87,7 @@
     <string name="collections_editor_shape_poster">פוסטר</string>
     <string name="collections_editor_shape_square">מרובע</string>
     <string name="collections_editor_shape_wide">רוחב</string>
-    <string name="collections_editor_show_all_tab">הצג לשונית \"הכל\"</string>
+    <string name="collections_editor_show_all_tab">הצג לשונית "הכל"</string>
     <string name="collections_editor_source_count">%1$d מקורות · %2$s</string>
     <string name="collections_editor_tile_shape">צורת אריח</string>
     <string name="collections_editor_view_mode_rows">שורות</string>
@@ -151,7 +151,7 @@
     <string name="collections_editor_tmdb_watch_region_helper">קוד מדינה בתקן ISO 3166-1 שבו הכותרת זמינה. לדוגמה: US, IL.</string>
     <string name="collections_editor_tmdb_quick_watch_regions">אזורי צפייה מהירים</string>
     <string name="collections_editor_tmdb_watch_providers">מזהי ספקי צפייה</string>
-    <string name="collections_editor_tmdb_watch_providers_helper">השתמש במזהי ספקי צפייה של TMDB. הפרד מספר מזהים בפסיקים עבור \"וגם\" (AND), או בקו אנכי עבור \"או\" (OR).</string>
+    <string name="collections_editor_tmdb_watch_providers_helper">השתמש במזהי ספקי צפייה של TMDB. הפרד מספר מזהים בפסיקים עבור "וגם" (AND), או בקו אנכי עבור "או" (OR).</string>
     <string name="collections_editor_tmdb_quick_watch_providers">ספקי צפייה מהירים</string>
     <string name="collections_header">אוספים</string>
     <string name="collections_new">אוסף חדש</string>
@@ -425,8 +425,8 @@
     <string name="trakt_watch_progress_dialog_subtitle">בחר איפה לשמור את התקדמות הצפייה שלך. ב-Trakt או בשרת של Starlit.</string>
     <string name="trakt_watch_progress_trakt_selected">מקור התקדמות צפייה הוגדר ל-Trakt</string>
     <string name="trakt_watch_progress_nuvio_selected">מקור התקדמות צפייה הוגדר ל-Starlit Sync</string>
-    <string name="trakt_more_like_this_source_title">מקור \"עוד כמו זה\"</string>
-    <string name="trakt_continue_watching_window">חלון  \"המשך צפייה\"</string>
+    <string name="trakt_more_like_this_source_title">מקור "עוד כמו זה"</string>
+    <string name="trakt_continue_watching_window">חלון  "המשך צפייה"</string>
     <string name="trakt_continue_watching_subtitle">היסטוריית Trakt הנחשבת להמשך צפייה</string>
     <string name="trakt_cw_window_title">חלון המשך צפייה</string>
     <string name="trakt_cw_window_subtitle">בחר כמה מפעילות Trakt תופיע בהמשך צפייה.</string>
@@ -866,7 +866,7 @@
     <string name="settings_advanced_discord_audio_share_setup_description">תוכנה אופציונלית של VB-Audio הנתמכת בתרומות. יש להתקין אותה ידנית כמנהל מערכת ולהפעיל מחדש את Windows. Starlit לא מתקין מנהלי התקנים ולא משנה התקני שמע המוגדרים כברירת מחדל.</string>
     <string name="settings_advanced_discord_audio_share_window">הצג חלון שיתוף סטריאו מלא נפרד</string>
     <string name="settings_advanced_discord_audio_share_window_description">כבוי (מומלץ עבור מסך כולו): רק דיאלוג מרכזי חסר נשלח על ידי עוזר נסתר. פועל: העוזר מוציא סטריאו מלא ומציג &quot;Starlit - Discord שתף&quot;; שתף רק את חלון היישום הזה ב-Discord או שהצליל עשוי להכפיל את עצמו.</string>
-    <string name="settings_continue_watching_hide_live_description">אל תכלול זרמים המזוהים במפורש כערוצים חיים מ\'המשך צפייה\'.</string>
+    <string name="settings_continue_watching_hide_live_description">אל תכלול זרמים המזוהים במפורש כערוצים חיים מ'המשך צפייה'.</string>
     <string name="settings_continue_watching_hide_live_title">הסתר תוכן חי</string>
     <string name="settings_continue_watching_rail_priority_anime">ראשית אנימה</string>
     <string name="settings_continue_watching_rail_priority_movies">סרטים תחילה</string>
@@ -1146,7 +1146,7 @@
     <string name="addons_desktop_resource_subtitles">כתוביות</string>
     <string name="addons_desktop_stat_installed">מותקן</string>
     <string name="addons_empty_subtitle">הוסף כתובת אתר מניפסט כדי להתחיל לטעון קטלוגים, מטא נתונים, זרמים או כתוביות אל Starlit.</string>
-    <string name="addons_manifest_missing_field">חסר מניפסט \&quot;%1$s\&quot;</string>
+    <string name="addons_manifest_missing_field">חסר מניפסט &quot;%1$s&quot;</string>
     <string name="addons_section_backup">גיבוי</string>
     <string name="addons_summary_id_rules">%1$d כללי מזהה</string>
     <string name="airing_action_browse">עיין</string>

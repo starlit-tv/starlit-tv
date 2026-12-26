@@ -83,7 +83,7 @@ class TelevisionProfileTest {
         tv.press(KeyEvent.KEYCODE_DPAD_RIGHT)
         tv.awaitFocusOn("Sam")
         tv.pressWithoutSettling(KeyEvent.KEYCODE_DPAD_CENTER)
-        tv.scenario.recreate()
+        tv.recreate()
         tv.awaitText("Library")
         assertEquals(2, ProfileRepository.state.value.activeProfile?.profileIndex)
     }
@@ -93,7 +93,7 @@ class TelevisionProfileTest {
         openPicker()
         tv.press(KeyEvent.KEYCODE_DPAD_CENTER)
         tv.awaitText("Library")
-        tv.scenario.recreate()
+        tv.recreate()
         tv.awaitText("Library")
         assertTrue("Sam" !in tv.texts(), "The profile picker came back")
     }
