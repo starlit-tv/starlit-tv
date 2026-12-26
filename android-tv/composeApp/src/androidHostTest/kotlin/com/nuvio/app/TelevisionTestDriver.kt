@@ -205,6 +205,13 @@ internal class TelevisionTestDriver : AutoCloseable {
     fun focusedText(): String? =
         focusedNode()?.config?.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text }
 
+    /** Whether a control or label is shown whole, not cut off by the edge of the screen or a list. */
+    fun isFullyOnScreen(text: String): Boolean = nodes().any { node ->
+        val shown = node.boundsInRoot
+        node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == text } &&
+            shown.height >= node.size.height - 1 && shown.width >= node.size.width - 1
+    }
+
     /** Share of the outline just outside the focused control that is lit up in white, from 0 to 1. */
     fun litOutlineAroundFocus(): Float {
         val bounds = checkNotNull(focusedNode()) { "Nothing is focused. On screen: ${texts()}" }.boundsInRoot

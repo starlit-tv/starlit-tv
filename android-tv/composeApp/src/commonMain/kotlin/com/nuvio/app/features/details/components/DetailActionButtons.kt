@@ -83,6 +83,7 @@ fun DetailActionButtons(
     secondaryActions: List<DetailSecondaryAction> = emptyList(),
     actionsMenuLabel: String = stringResource(Res.string.details_actions_menu_label),
     isTablet: Boolean = false,
+    playModifier: Modifier = Modifier,
     onPlayClick: () -> Unit = {},
     onPlayLongClick: (() -> Unit)? = null,
 ) {
@@ -113,7 +114,7 @@ fun DetailActionButtons(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Surface(
-                modifier = Modifier
+                modifier = playModifier
                     .weight(1f)
                     .height(buttonHeight),
                 shape = playShape,
@@ -265,6 +266,7 @@ fun DetailActions(
     onSaveClick: () -> Unit,
     onSaveLongClick: (() -> Unit)?,
     watchLaterPreview: MetaPreview? = null,
+    playModifier: Modifier = Modifier,
 ) {
     val watchLaterItems by remember {
         WatchLaterRepository.ensureLoaded()
@@ -314,6 +316,7 @@ fun DetailActions(
             )
         },
         isTablet = isTablet,
+        playModifier = playModifier,
         onPlayClick = onPlayClick,
         onPlayLongClick = onPlayLongClick,
     )

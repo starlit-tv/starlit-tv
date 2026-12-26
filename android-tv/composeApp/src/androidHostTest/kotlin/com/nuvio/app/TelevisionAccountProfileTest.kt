@@ -96,8 +96,12 @@ class TelevisionAccountProfileTest {
                 )
                 // Real add-ons repeat titles, and a repeated list key would end the app.
                 path.contains("/catalog/") -> json("""{"metas":[$titles,$titles]}""")
-                path.contains("/meta/") -> json(
-                    """{"meta":{"id":"tt2","type":"movie","name":"Movie 2","description":"A film."}}""",
+                path.contains("/meta/") -> path.substringAfterLast('/').removeSuffix(".json").let { id ->
+                    json("""{"meta":{"id":"$id","type":"movie","name":"Movie ${id.drop(2)}","description":"A film."}}""")
+                }
+                path.contains("/stream/") -> json(
+                    """{"streams":[{"name":"Fixture 1080p","title":"First source","url":"https://127.0.0.1:9/a.mp4"},""" +
+                        """{"name":"Fixture 720p","title":"Second source","url":"https://127.0.0.1:9/b.mp4"}]}""",
                 )
                 else -> json("[]")
             }
@@ -117,8 +121,20 @@ class TelevisionAccountProfileTest {
 
         tv.press(KeyEvent.KEYCODE_DPAD_CENTER)
         tv.await("the details page") { "Library" !in tv.texts() }
+        tv.awaitFocusOn("Play")
         tv.settle(1_500)
         tv.capture("account-details")
+        assertTrue(tv.litOutlineAroundFocus() > 0.9f, "Play is not outlined")
+        assertTrue(tv.isFullyOnScreen(opened), "The title of the page was scrolled away")
+
+        tv.press(KeyEvent.KEYCODE_DPAD_CENTER)
+        tv.awaitFocusOn("First source")
+        tv.settle(1_000)
+        tv.capture("account-sources")
+        assertTrue(tv.litOutlineAroundFocus() > 0.9f, "The first source is not outlined")
+
+        tv.press(KeyEvent.KEYCODE_BACK)
+        tv.awaitFocusOn("Play")
         tv.press(KeyEvent.KEYCODE_BACK)
         tv.awaitText("Library")
         tv.awaitFocusOn(opened)

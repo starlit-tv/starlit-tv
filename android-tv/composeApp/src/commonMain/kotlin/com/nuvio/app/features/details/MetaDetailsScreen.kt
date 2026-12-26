@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.PlaylistAddCheckCircle
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import com.nuvio.app.LocalTelevisionUi
 import com.nuvio.app.core.ui.NuvioLoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -81,6 +82,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.ui.NuvioAsyncImage as AsyncImage
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.build.AppFeaturePolicy
+import com.nuvio.app.core.ui.rememberTelevisionStartFocus
 import com.nuvio.app.features.remote.DesktopRemote
 import com.nuvio.app.features.remote.StarlitRemoteHandoff
 import com.nuvio.app.features.remote.StarlitTvPlayback
@@ -1151,8 +1153,13 @@ fun MetaDetailsScreen(
                 BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                     val colorScheme = MaterialTheme.colorScheme
                     val screenMaxWidth = maxWidth
-                    val useTabletLayout = !isDesktop && minOf(maxWidth, maxHeight) >= 600.dp
+                    // A 1080p television is only 540 dp tall, which the short-side test takes for a phone.
+                    val useTabletLayout = !isDesktop &&
+                        (minOf(maxWidth, maxHeight) >= 600.dp || (LocalTelevisionUi.current && maxWidth >= 720.dp))
                     val isTablet = useTabletLayout || screenMaxWidth >= 720.dp
+                    // Coming back to a page that was scrolled to an episode must not jump to the top.
+                    val openedAtTop = remember(listState) { listState.firstVisibleItemIndex == 0 }
+                    val startFocus = rememberTelevisionStartFocus(ready = openedAtTop && isPrimaryPlayEnabled)
                     val isSectionEnabled = { key: MetaScreenSectionKey ->
                         metaScreenSettingsUiState.items.any { it.key == key && it.enabled }
                     }
@@ -1226,6 +1233,7 @@ fun MetaDetailsScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
+                            .then(startFocus.page)
                             .detailsContentReveal(metaScreenSettingsUiState.posterTransitionEnabled),
                     ) {
                         if (useTabletLayout) {
@@ -1509,6 +1517,7 @@ fun MetaDetailsScreen(
                                             heroTrailerMuted = heroTrailerMuted,
                                             onHeroTrailerMuteToggle = HeroTrailerAudioState::toggleMuted,
                                             onHeightChanged = { heroHeightPx.intValue = it },
+                                            viewportHeight = viewportHeight,
                                             actions = if (isSectionEnabled(MetaScreenSectionKey.ACTIONS)) {
                                                 {
                                                     DetailActions(
@@ -1526,6 +1535,7 @@ fun MetaDetailsScreen(
                                                         onSaveLongClick = openLibraryListPicker,
                                                         watchLaterPreview = MetaPreview(meta.id, meta.type, meta.name,
                                                             poster = meta.poster, banner = meta.background, logo = meta.logo),
+                                                        playModifier = startFocus.target,
                                                     )
                                                 }
                                             } else {

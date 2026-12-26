@@ -86,6 +86,7 @@ internal fun TabletStreamsLayout(
     onStreamSecondaryClick: (StreamItem, Offset) -> Unit,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
+    startFocusModifier: Modifier = Modifier,
 ) {
     if (!isDesktop) {
         LegacyTabletStreamsLayout(
@@ -107,6 +108,7 @@ internal fun TabletStreamsLayout(
             onStreamLongPress = onStreamLongPress,
             onStreamSecondaryClick = onStreamSecondaryClick,
             onRefresh = onRefresh,
+            startFocusModifier = startFocusModifier,
             modifier = modifier,
         )
         return
@@ -328,6 +330,7 @@ private fun LegacyTabletStreamsLayout(
     onStreamLongPress: (StreamItem) -> Unit,
     onStreamSecondaryClick: (StreamItem, Offset) -> Unit,
     onRefresh: () -> Unit,
+    startFocusModifier: Modifier,
     modifier: Modifier = Modifier,
 ) {
     var sourceFilters by remember(uiState.requestToken) { mutableStateOf(SourceResultsFilters()) }
@@ -475,6 +478,7 @@ private fun LegacyTabletStreamsLayout(
                         )
 
                         StreamList(
+                            startFocusModifier = startFocusModifier,
                             uiState = uiState,
                             debridEnabled = debridEnabled,
                             appendInstantServiceToDefaultName = appendInstantServiceToDefaultName,
